@@ -27,6 +27,7 @@ using Sergin.SharedKernel.Hosts.Tasks;
 using Sergin.SharedKernel.Infrastracture.Data;
 using Sergin.SharedKernel.Infrastructure.Data.EFCore;
 using Sergin.SharedKernel.Infrastructure.Data.EFCore.Interceptors;
+using Sergin.SharedKernel.Infrastructure.Data.EFCore.Notifications;
 using Sergin.SharedKernel.Infrastructure.Data.EFCore.Outbox;
 using Sergin.SharedKernel.Infrastructure.Data.EFCore.Tasks;
 using Sergin.SharedKernel.Infrastructure.Events;
@@ -177,7 +178,7 @@ public static class SerginCoreExtensions
         }
 
         // SharedKernel's own: the scope tree's owner publishes it, every module with scoped aggregates consumes it.
-        builder.Services.AddSingleton<IIntegrationEventSource>(new TypesIntegrationEventSource(typeof(ScopesMovedIntegrationEvent)));
+        builder.Services.AddSingleton<IIntegrationEventSource>(new TypesIntegrationEventSource(typeof(ScopesMovedIntegrationEvent), typeof(NotificationRaisedIntegrationEvent)));
 
         foreach (ISerginRemoteModule remoteModule in remoteModules)
         {
@@ -264,7 +265,9 @@ public static class SerginCoreExtensions
             provider => provider.GetRequiredService<InProcessIntegrationEventDispatcher>());
 
         builder.Services.AddScoped<IntegrationEventContextAccessor>();
+        builder.Services.AddScoped<OutboxMessageFactory>();
         builder.Services.AddScoped<IOutboxWriter, OutboxWriter>();
+        builder.Services.AddScoped<INotificationOutbox, NotificationOutbox>();
         builder.Services.AddSingleton<IOutboxRelayIdentity, OutboxRelayIdentity>();
         builder.Services.AddHostedService<OutboxRelayService>();
 
