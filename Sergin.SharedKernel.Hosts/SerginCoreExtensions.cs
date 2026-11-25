@@ -15,6 +15,7 @@ using Sergin.SharedKernel.Application.Localizations;
 using Sergin.SharedKernel.Application.Localizations.Validation;
 using Sergin.SharedKernel.Application.Tasks;
 using Sergin.SharedKernel.Application.Tasks.Activity;
+using Sergin.SharedKernel.Application.Notifications;
 using Sergin.SharedKernel.Application.Securities.Authorization;
 using Sergin.SharedKernel.Application.Securities.Users;
 using Sergin.SharedKernel.Application.Times;
@@ -213,6 +214,10 @@ public static class SerginCoreExtensions
         // the registry above so a duplicate or misplaced permission fails host start.
         builder.Services.AddSingleton(provider =>
             PermissionCatalog.FromSources(provider.GetServices<ModuleConfigurationSource>()));
+
+        // What the aggregates registered with .Notifications(...), from the same sources.
+        builder.Services.AddSingleton(provider =>
+            NotificationCatalog.FromSources(provider.GetServices<ModuleConfigurationSource>()));
 
         // Every declared text: SharedKernel's own plus each module's ConfigurationsAssembly, scanned. Resolved at start
         // beside the permission catalogue so a duplicate key or a key outside its module fails host start.
