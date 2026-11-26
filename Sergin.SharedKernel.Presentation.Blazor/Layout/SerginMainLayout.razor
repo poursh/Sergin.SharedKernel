@@ -42,6 +42,11 @@
         }
         @* The user's background runs; renders nothing until its first load, after the first interactive render. *@
         <SerginActivityIndicator />
+        @* Components modules add to the app bar (the notification bell). *@
+        @foreach (Type type in Catalog.AppBarComponents)
+        {
+            <DynamicComponent Type="type" />
+        }
         <SerginLanguageSwitcher />
         <span class="sergin-appbar-item">
             <MudIcon Icon="@Icons.Material.Filled.Person" />
@@ -79,6 +84,11 @@
         @* Fixed to the viewport under the app bar: the header strip stays put and only the page body scrolls. *@
         <MudContainer MaxWidth="MaxWidth.ExtraLarge" Gutters="false" Class="px-3 py-2 d-flex flex-column"
                       Style="height: calc(100vh - var(--mud-appbar-height)); overflow: hidden;">
+            @* Banners modules add above every page (an important notification). *@
+            @foreach (Type type in Catalog.PageBannerComponents)
+            {
+                <DynamicComponent Type="type" />
+            }
             @* Filled by the page's <SerginBreadcrumbs>, which projects its strip here through a section: the
                shell owns where every trail sits, the page owns what it says. Empty on a page without one. *@
             <SectionOutlet SectionId="SerginBreadcrumbs.SectionId" />

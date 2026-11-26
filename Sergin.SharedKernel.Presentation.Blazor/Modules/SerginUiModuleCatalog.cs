@@ -1,4 +1,5 @@
 using System.Reflection;
+using Microsoft.AspNetCore.Components;
 using Sergin.SharedKernel.Modules;
 using Sergin.SharedKernel.Presentation.Blazor.Navigation;
 
@@ -10,6 +11,8 @@ public sealed class SerginUiModuleCatalog
         IReadOnlyCollection<ISerginWebUiModule> modules, IReadOnlyCollection<SerginShellNavEntry>? shellEntries = null)
     {
         Modules = modules;
+        AppBarComponents = [.. modules.SelectMany(module => Checked(module, nameof(ISerginWebUiModule.AppBarComponents), module.AppBarComponents))];
+        PageBannerComponents = [.. modules.SelectMany(module => Checked(module, nameof(ISerginWebUiModule.PageBannerComponents), module.PageBannerComponents))];
         ShellEntries = shellEntries ?? [];
         RoutableAssemblies = [.. modules.Select(module => module.UiAssembly), typeof(SerginUiModuleCatalog).Assembly];
         NavSections =
@@ -27,6 +30,16 @@ public sealed class SerginUiModuleCatalog
     }
 
     public IReadOnlyCollection<ISerginWebUiModule> Modules { get; }
+
+    /// <summary>
+    /// Every module's app bar components, in module order, for the layout to render after the activity indicator.
+    /// </summary>
+    public IReadOnlyCollection<Type> AppBarComponents { get; }
+
+    /// <summary>
+    /// Every module's page banner components, in module order, for the layout to render above the breadcrumb strip.
+    /// </summary>
+    public IReadOnlyCollection<Type> PageBannerComponents { get; }
 
     /// <summary>
     /// Entries the shell contributes to the drawer itself, beside the modules'.
@@ -68,6 +81,20 @@ public sealed class SerginUiModuleCatalog
     /// </summary>
     public SerginNavGroup? GroupOf(string href)
         => NavSections.FirstOrDefault(section => section.Items.Any(item => item.Href == href))?.Group;
+
+    private static IEnumerable<Type> Checked(ISerginWebUiModule module, string slot, IReadOnlyCollection<Type> types)
+    {
+        foreach (Type type in types)
+        {
+            if (!typeof(IComponent).IsAssignableFrom(type) || type.IsAbstract || type.IsInterface || type.GetConstructor(Type.EmptyTypes) is null)
+            {
+                throw new InvalidOperationException(
+                    $"Module {module.Name} lists {type.FullName} in {slot}, which is not a non-abstract component with a parameterless constructor.");
+            }
+        }
+
+        return types;
+    }
 
     private static IEnumerable<SerginNavSubsection> InDrawerOrder(IEnumerable<SerginNavSubsection> subsections)
         => subsections

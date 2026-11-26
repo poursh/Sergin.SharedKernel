@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using MudBlazor.ThemeManager;
 using Sergin.SharedKernel.Application.Securities.Users;
 using Sergin.SharedKernel.Presentation.Blazor.Localizations;
+using Sergin.SharedKernel.Presentation.Blazor.Modules;
 using Sergin.SharedKernel.Presentation.Blazor.Theming;
 using Sergin.SharedKernel.Presentation.Blazor.Authentication;
 using Sergin.SharedKernel.Presentation.Blazor.Scopes;
@@ -29,6 +30,9 @@ public sealed partial class SerginMainLayout
         AppBarElevation = 1,
         DrawerElevation = 1,
     };
+
+    [Inject]
+    private SerginUiModuleCatalog Catalog { get; set; } = default!;
 
     [Inject]
     private IOptions<SerginApplicationOptions> ApplicationOptions { get; set; } = default!;
