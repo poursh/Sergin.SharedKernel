@@ -15,6 +15,15 @@ public interface IScopeDirectory
     /// parent is not listed has a null <see cref="ScopeOption.ParentId"/>. Empty for a user with no active grant.
     /// </summary>
     Task<IReadOnlyList<ScopeOption>> GetReachableAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Where the current user's active grants sit, whatever their permissions: one entry per grant, its live scope, path
+    /// and whether it covers the subtree. Unlike <see cref="GetReachableAsync"/>, which expands each grant into the scopes
+    /// it reaches, this keeps a grant where it was given, so a caller can tell a grant above a scope from one at or below
+    /// it (the notification banner rule). <see cref="ScopeReach.Everything"/> for a system identity,
+    /// <see cref="ScopeReach.Nothing"/> for a user with no active grant.
+    /// </summary>
+    Task<ScopeReach> GetGrantReachAsync(CancellationToken cancellationToken = default);
 }
 
 /// <summary>One scope the user can pick, with its parent among the listed scopes and its depth in the whole tree.</summary>
@@ -41,6 +50,12 @@ public sealed class RootOnlyScopeDirectory : IScopeDirectory
 {
     private static readonly IReadOnlyList<ScopeOption> Root = [new ScopeOption(AuthorizationScope.RootId, null, "Root", 1)];
 
+    private static readonly ScopeReach RootGrant =
+        ScopeReach.Of([new ScopeReachEntry(AuthorizationScope.RootId, AuthorizationScope.RootPath, IncludeSubtree: true)]);
+
     public Task<IReadOnlyList<ScopeOption>> GetReachableAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult(Root);
+
+    public Task<ScopeReach> GetGrantReachAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(RootGrant);
 }
