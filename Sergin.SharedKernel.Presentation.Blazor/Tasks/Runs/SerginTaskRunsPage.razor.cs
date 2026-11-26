@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Sergin.SharedKernel.Application.Tasks;
 
 namespace Sergin.SharedKernel.Presentation.Blazor.Tasks.Runs;
 
@@ -11,4 +12,8 @@ public sealed partial class SerginTaskRunsPage
     /// <summary>The schema of the module whose runs are shown; the first in drawer order when absent or unknown.</summary>
     [SupplyParameterFromQuery(Name = "module")]
     public string? Module { get; set; }
+
+    /// <summary>One run to show, whatever its status: a notification's link. Replaces the default Running filter.</summary>
+    [SupplyParameterFromQuery(Name = TaskNotifications.RunQueryParameter)]
+    public Guid? Run { get; set; }
 }

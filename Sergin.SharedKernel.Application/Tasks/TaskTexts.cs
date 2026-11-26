@@ -67,6 +67,8 @@ public static class TaskTexts
 
         public static readonly FieldText Task = Category.Field("Task", "Task");
 
+        public static readonly FieldText Run = Category.Field("Run", "Run");
+
         public static readonly FieldText Trigger = Category.Field("Trigger", "Trigger");
 
         public static readonly FieldText Status = Category.Field("Status", "Status");
@@ -82,5 +84,29 @@ public static class TaskTexts
             (RunOutcome.Failed, "Failed", null),
             (RunOutcome.Cancelled, "Cancelled", null),
             (RunOutcome.Skipped, "Skipped", null));
+    }
+
+    /// <summary>The titles and bodies of the task notification kinds, under <c>common.tasks.notifications.*</c>.</summary>
+    public static class Notifications
+    {
+#pragma warning disable S3218 // Every nested texts class names its own category Category.
+        public static readonly TextCategory Category = TaskTexts.Category.Child("Notifications");
+#pragma warning restore S3218
+
+        public static readonly TextDefinition SucceededTitle = Category.Text("SucceededTitle", "Task finished");
+
+        public static readonly TextDefinition SucceededBody = Category.Text("SucceededBody", "{Task} finished. Records: {Target}.");
+
+        public static readonly TextDefinition PartlyFailedTitle = Category.Text("PartlyFailedTitle", "Task partly failed");
+
+        public static readonly TextDefinition PartlyFailedBody = Category.Text("PartlyFailedBody", "{Task} partly failed. Records: {Target}. {Error}");
+
+        public static readonly TextDefinition FailedTitle = Category.Text("FailedTitle", "Task failed");
+
+        public static readonly TextDefinition FailedBody = Category.Text("FailedBody", "{Task} failed. Records: {Target}. {Error}");
+
+        public static readonly TextDefinition CancelledTitle = Category.Text("CancelledTitle", "Task cancelled");
+
+        public static readonly TextDefinition CancelledBody = Category.Text("CancelledBody", "{Task} was cancelled. Records: {Target}.");
     }
 }

@@ -8,6 +8,7 @@ using Microsoft.Extensions.Options;
 using Scalar.AspNetCore;
 using Sergin.SharedKernel.Application.Commands.Configuration;
 using Sergin.SharedKernel.Application.Localizations;
+using Sergin.SharedKernel.Application.Notifications;
 using Sergin.SharedKernel.Application.Tasks;
 using Sergin.SharedKernel.Application.Securities.Authorization;
 using Sergin.SharedKernel.Application.Securities.Users;
@@ -61,6 +62,8 @@ public static class SerginWebApiExtensions
         // Builds the registry now, so a bad ICommandConfiguration fails start rather than the first send.
         CommandConfigurationRegistry registry = app.Services.GetRequiredService<CommandConfigurationRegistry>();
         app.Services.GetRequiredService<PermissionCatalog>();
+        // Builds the notification catalogue now, so a bad or duplicate kind fails start.
+        app.Services.GetRequiredService<NotificationCatalog>();
         TextCatalog catalog = app.Services.GetRequiredService<TextCatalog>();
 
         EnsureCommandTypes(app.Services, registry);

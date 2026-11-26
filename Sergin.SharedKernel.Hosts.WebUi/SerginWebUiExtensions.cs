@@ -10,6 +10,7 @@ using Sergin.SharedKernel.Application;
 using Sergin.SharedKernel.Application.Aggregates;
 using Sergin.SharedKernel.Application.Commands.Configuration;
 using Sergin.SharedKernel.Application.Localizations;
+using Sergin.SharedKernel.Application.Notifications;
 using Sergin.SharedKernel.Application.Tasks;
 using Sergin.SharedKernel.Application.Securities.Authorization;
 using Sergin.SharedKernel.Application.Securities.Users;
@@ -211,6 +212,8 @@ public static class SerginWebUiExtensions
 
         // Builds the task catalogue now, so a badly named task fails start.
         app.Services.GetRequiredService<TaskCatalog>();
+        // Builds the notification catalogue now, so a bad or duplicate kind fails start.
+        app.Services.GetRequiredService<NotificationCatalog>();
 
         // Every field a person sees has its label declared.
         app.Services.GetRequiredService<FieldTextGuard>().EnsureLabelled(registry, app.Services.GetRequiredService<TextCatalog>());

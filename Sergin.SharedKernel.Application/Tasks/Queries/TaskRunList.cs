@@ -38,13 +38,17 @@ public static class TaskRunListFields
     public const string StartedBy = "startedBy";
     public const string Aggregate = "aggregate";
 
+    /// <summary>One run by its id: what a notification's link opens the page on.</summary>
+    public const string Run = "run";
+
     public static ListFieldSet Set { get; } = ListFieldSet.Create(
         new ListField(StartedAt, ListFieldKind.Instant, Sortable: true, new HashSet<FilteringType> { FilteringType.between }),
         new ListField(Task, ListFieldKind.Text, Sortable: true, new HashSet<FilteringType> { FilteringType.equals }),
         ListField.FilterOnly(Trigger, ListFieldKind.Text, FilteringType.equals),
         ListField.FilterOnly(Status, ListFieldKind.Text, FilteringType.equals),
         ListField.FilterOnly(StartedBy, ListFieldKind.Identifier, FilteringType.equals),
-        ListField.FilterOnly(Aggregate, ListFieldKind.Text, FilteringType.equals));
+        ListField.FilterOnly(Aggregate, ListFieldKind.Text, FilteringType.equals),
+        ListField.FilterOnly(Run, ListFieldKind.Identifier, FilteringType.equals));
 }
 
 internal sealed class GetTaskRunsQueryHandler(ITaskQueries queries, TaskCatalog catalog) : IListQueryHandler<GetTaskRunsQuery, TaskRunsListItem>
