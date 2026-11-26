@@ -1,15 +1,9 @@
 using System.Text.RegularExpressions;
 using Sergin.SharedKernel.Application.Localizations;
 using Sergin.SharedKernel.Domain;
+using Sergin.SharedKernel.Domain.Notifications;
 
 namespace Sergin.SharedKernel.Application.Notifications;
-
-/// <summary>How prominently a notification of a kind is shown.</summary>
-public enum NotificationImportance
-{
-    Normal = 0,
-    Important = 1,
-}
 
 /// <summary>
 /// A kind of notification an aggregate declares, the way it declares a permission: a dot-separated kebab-case name

@@ -1,4 +1,5 @@
 using Sergin.SharedKernel.Application.Events.Integration;
+using Sergin.SharedKernel.Domain.Notifications;
 
 namespace Sergin.SharedKernel.Application.Notifications;
 

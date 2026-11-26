@@ -1,4 +1,5 @@
 using Sergin.SharedKernel.Application.Notifications;
+using Sergin.SharedKernel.Domain.Notifications;
 using Sergin.SharedKernel.Infrastructure.Data.EFCore.Outbox;
 
 namespace Sergin.SharedKernel.Infrastructure.Data.EFCore.Notifications;
