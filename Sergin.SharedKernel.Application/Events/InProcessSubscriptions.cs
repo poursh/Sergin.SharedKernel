@@ -6,10 +6,10 @@ namespace Sergin.SharedKernel.Application.Events;
 /// The core of an in-process change signal (<c>IRunNotifier</c>, the notification signal): a lock-guarded list of
 /// subscriptions, each for one user, started on publish. A signal only: a subscriber re-reads what changed, so a missed
 /// one costs a late refresh, never a wrong figure. A handler that throws or faults is reported to the owner's
-/// <c>onFault</c> and never reaches the publisher.
+/// <c>onFault</c>, with the argument it was handed, and never reaches the publisher.
 /// </summary>
 /// <typeparam name="TArg">What a publish hands each handler.</typeparam>
-public sealed class InProcessSubscriptions<TArg>(Action<Exception> onFault)
+public sealed class InProcessSubscriptions<TArg>(Action<Exception, TArg> onFault)
 {
     private readonly Lock gate = new();
     private readonly List<Subscription> subscriptions = [];
@@ -61,21 +61,21 @@ public sealed class InProcessSubscriptions<TArg>(Action<Exception> onFault)
             if (!task.IsCompleted)
             {
                 _ = task.ContinueWith(
-                    faulted => onFault(faulted.Exception!),
+                    faulted => onFault(faulted.Exception!, argument),
                     CancellationToken.None,
                     TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
                     TaskScheduler.Default);
             }
             else if (task.IsFaulted)
             {
-                onFault(task.Exception);
+                onFault(task.Exception, argument);
             }
         }
 #pragma warning disable CA1031 // a subscriber's failure must never reach the starter or the executor
         catch (Exception exception)
 #pragma warning restore CA1031
         {
-            onFault(exception);
+            onFault(exception, argument);
         }
     }
 

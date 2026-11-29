@@ -12,7 +12,7 @@ internal sealed partial class RunNotifier : IRunNotifier
     public RunNotifier(ILogger<RunNotifier> logger)
     {
         this.logger = logger;
-        subscriptions = new InProcessSubscriptions<RunChanged>(exception => LogHandlerFaulted(exception));
+        subscriptions = new InProcessSubscriptions<RunChanged>((exception, change) => LogHandlerFaulted(exception, change.Ref.RunId));
     }
 
     public void Publish(RunChanged change)
@@ -27,6 +27,6 @@ internal sealed partial class RunNotifier : IRunNotifier
 
     public IDisposable Subscribe(UserId user, Func<RunChanged, Task> handler) => subscriptions.Add(user, handler);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "A subscriber to a run change failed; the run is not affected.")]
-    private partial void LogHandlerFaulted(Exception exception);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "A subscriber to the changes of run {RunId} failed; the run is not affected.")]
+    private partial void LogHandlerFaulted(Exception exception, Guid runId);
 }

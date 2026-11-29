@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Sergin.SharedKernel.Application.Aggregates;
 using Sergin.SharedKernel.Application.Commands.Configuration;
+using Sergin.SharedKernel.Application.Localizations;
 
 namespace Sergin.SharedKernel.Application.Notifications;
 
@@ -88,6 +89,49 @@ public sealed class NotificationCatalog
         ArgumentNullException.ThrowIfNull(name);
 
         return byName.TryGetValue(name, out kind);
+    }
+
+    /// <summary>
+    /// Refuses a raise that could not render, at raise time, wherever it was raised from (<c>INotificationOutbox</c> or a
+    /// translator; both meet where the outbox row is made): a kind the catalogue does not hold, an authored kind (an
+    /// administrator message is stored directly; raised it would carry no text), and a placeholder in the kind's default
+    /// title or body that no argument fills. Kinds declare no argument list, so the default texts are the declaration.
+    /// </summary>
+    public void EnsureRaisable(NotificationRaisedIntegrationEvent raised)
+    {
+        ArgumentNullException.ThrowIfNull(raised);
+
+        if (!TryGet(raised.Kind, out NotificationKind? kind))
+        {
+            throw new InvalidOperationException(
+                $"{raised.Kind} is not in the notification catalogue. Register it with builder.Notifications(...) "
+                + "in the aggregate's feature configuration.");
+        }
+
+        if (kind.IsAuthored)
+        {
+            throw new InvalidOperationException(
+                $"{kind.Name} is an authored notification kind: its title and body are typed by a person and stored by its "
+                + "module directly, so it cannot be raised.");
+        }
+
+        HashSet<string> given = [.. (raised.Arguments ?? []).Select(argument => argument.Name)];
+        string[] missing =
+        [
+            .. new[] { kind.Title, kind.Body }
+                .OfType<TextDefinition>()
+                .SelectMany(text => text.Placeholders)
+                .Distinct(StringComparer.Ordinal)
+                .Where(placeholder => !given.Contains(placeholder))
+                .Order(StringComparer.Ordinal),
+        ];
+
+        if (missing.Length > 0)
+        {
+            throw new InvalidOperationException(
+                $"{kind.Name} is raised without the argument(s) {string.Join(", ", missing)} its texts use. "
+                + "Pass a NotificationArgument for every {Placeholder} in the kind's title and body.");
+        }
     }
 
     private static void CheckSchema(string? schema, Type root, NotificationKind kind)

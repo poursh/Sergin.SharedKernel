@@ -168,20 +168,27 @@ internal sealed class EfTaskStore<TContext>(TContext context, string schema, Tas
 
         if (outcome is RunOutcome.Failed or RunOutcome.PartlyFailed)
         {
-            string? error = await context.TaskRunItems.AsNoTracking()
-                .Where(item => item.RunId == run.Id && item.Status == TaskRunItemStatus.Failed && item.ErrorDescription != null)
+            var error = await context.TaskRunItems.AsNoTracking()
+                .Where(item => item.RunId == run.Id && item.Status == TaskRunItemStatus.Failed
+                    && (item.ErrorDescription != null || item.ErrorCode != null))
                 .OrderBy(item => item.Id)
-                .Select(item => item.ErrorDescription)
+                .Select(item => new { item.ErrorCode, item.ErrorDescription })
                 .FirstOrDefaultAsync(ct);
 
-            arguments.Add(NotificationArgument.Data("Error", error ?? string.Empty));
+            arguments.Add(NotificationArgument.Data("Error", error?.ErrorDescription ?? string.Empty));
+
+            // The code too, so the reader's language can show its declared text rather than the stored English description.
+            if (error?.ErrorCode is { } code)
+            {
+                arguments.Add(NotificationArgument.Data(TaskNotifications.ErrorCodeArgument, code));
+            }
         }
 
         TaskDescriptor? task = catalog.ByName(run.CommandName);
         NotificationSubject? subject = only?.TargetId is { } targetId && task is not null
             ? new NotificationSubject(schema, task.Root.Name, targetId)
             : null;
-        string? href = subject is null ? $"/sys/tasks/runs?module={schema}&{TaskNotifications.RunQueryParameter}={run.Id}" : null;
+        string? href = subject is null ? $"{TaskNotifications.RunsRoute}?module={schema}&{TaskNotifications.RunQueryParameter}={run.Id}" : null;
 
         notifications.Raise(outbox, kind, NotificationRecipient.ForUser(run.ActingUserId.Value), arguments, subject, href);
     }

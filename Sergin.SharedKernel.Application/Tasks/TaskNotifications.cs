@@ -13,6 +13,16 @@ public static class TaskNotifications
     /// <summary>The query parameter the Task runs page opens a single run by.</summary>
     public const string RunQueryParameter = "run";
 
+    /// <summary>The Task runs page, which a run's alert links to when the run has no one record to name.</summary>
+    public const string RunsRoute = "/sys/tasks/runs";
+
+    /// <summary>
+    /// The argument a failed run's alert stores its first failed item's error code in, beside <c>Error</c> (its description):
+    /// a renderer shows the code's declared text in the reader's language when there is one, and the description otherwise.
+    /// No text uses it as a placeholder.
+    /// </summary>
+    public const string ErrorCodeArgument = "ErrorCode";
+
     public static NotificationKind Succeeded { get; } = NotificationKind.Create(
         "sys.task.succeeded", TaskTexts.Notifications.SucceededTitle, TaskTexts.Notifications.SucceededBody);
 

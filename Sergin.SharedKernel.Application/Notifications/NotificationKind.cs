@@ -15,13 +15,14 @@ public sealed partial class NotificationKind : IEquatable<NotificationKind>
     private const int MinSegments = 3;
     private const int MaxLength = 300;
 
-    private NotificationKind(string name, TextDefinition title, TextDefinition? body, NotificationImportance importance)
+    private NotificationKind(string name, TextDefinition title, TextDefinition? body, NotificationImportance importance, bool isAuthored)
     {
         Name = name;
         Schema = name.Split(SerginStringKey.Separator)[0];
         Title = title;
         Body = body;
         Importance = importance;
+        IsAuthored = isAuthored;
     }
 
     public string Name { get; }
@@ -35,11 +36,43 @@ public sealed partial class NotificationKind : IEquatable<NotificationKind>
 
     public NotificationImportance Importance { get; }
 
+    /// <summary>
+    /// True for a kind whose title and body a person typed (an administrator message): its module stores it directly, so
+    /// it is never raised through the outbox, where it would carry no text. <see cref="Title"/> and <see cref="Body"/>
+    /// only name the kind.
+    /// </summary>
+    public bool IsAuthored { get; }
+
     public static NotificationKind Create(
         string name,
         TextDefinition title,
         TextDefinition? body = null,
-        NotificationImportance importance = NotificationImportance.Normal)
+        NotificationImportance importance = NotificationImportance.Normal) => Build(name, title, body, importance, isAuthored: false);
+
+    /// <summary>
+    /// A kind whose title and body a person types (see <see cref="IsAuthored"/>): stored directly by its module, refused
+    /// when raised through the outbox.
+    /// </summary>
+    public static NotificationKind CreateAuthored(
+        string name,
+        TextDefinition title,
+        TextDefinition? body = null,
+        NotificationImportance importance = NotificationImportance.Normal) => Build(name, title, body, importance, isAuthored: true);
+
+    public bool Equals(NotificationKind? other) => other is not null && Name == other.Name;
+
+    public override bool Equals(object? obj) => Equals(obj as NotificationKind);
+
+    public override int GetHashCode() => Name.GetHashCode(StringComparison.Ordinal);
+
+    public override string ToString() => Name;
+
+    private static NotificationKind Build(
+        string name,
+        TextDefinition title,
+        TextDefinition? body,
+        NotificationImportance importance,
+        bool isAuthored)
     {
         ArgumentNullException.ThrowIfNull(title);
 
@@ -51,16 +84,8 @@ public sealed partial class NotificationKind : IEquatable<NotificationKind>
                 nameof(name));
         }
 
-        return new NotificationKind(name, title, body, importance);
+        return new NotificationKind(name, title, body, importance, isAuthored);
     }
-
-    public bool Equals(NotificationKind? other) => other is not null && Name == other.Name;
-
-    public override bool Equals(object? obj) => Equals(obj as NotificationKind);
-
-    public override int GetHashCode() => Name.GetHashCode(StringComparison.Ordinal);
-
-    public override string ToString() => Name;
 
     [GeneratedRegex(SerginStringKey.Format)]
     private static partial Regex NameFormat();

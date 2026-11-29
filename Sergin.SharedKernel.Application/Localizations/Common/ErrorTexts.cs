@@ -60,6 +60,14 @@ public static class ErrorTexts
         };
     }
 
+    /// <summary>The pair declared for exactly <paramref name="code"/>, or null when none is (no fallback to its type's).</summary>
+    public static ErrorTextPair? Declared(string code)
+    {
+        ArgumentNullException.ThrowIfNull(code);
+
+        return byCode.GetValueOrDefault(code);
+    }
+
     private static ErrorTextPair Pair(string code, string title, string detail)
     {
         TextCategory error = category.Child(code);

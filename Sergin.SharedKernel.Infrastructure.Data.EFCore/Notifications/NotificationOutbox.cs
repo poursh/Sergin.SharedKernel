@@ -5,7 +5,8 @@ using Sergin.SharedKernel.Infrastructure.Data.EFCore.Outbox;
 
 namespace Sergin.SharedKernel.Infrastructure.Data.EFCore.Notifications;
 
-internal sealed class NotificationOutbox(NotificationCatalog catalog, OutboxMessageFactory messageFactory, IDateTimeProvider clock) : INotificationOutbox
+// The catalogue check is the message factory's, where this path and a translator's meet.
+internal sealed class NotificationOutbox(OutboxMessageFactory messageFactory, IDateTimeProvider clock) : INotificationOutbox
 {
     public void Raise(
         IOutboxDbContext context,
@@ -21,13 +22,6 @@ internal sealed class NotificationOutbox(NotificationCatalog catalog, OutboxMess
         ArgumentNullException.ThrowIfNull(kind);
         ArgumentNullException.ThrowIfNull(recipient);
         ArgumentNullException.ThrowIfNull(arguments);
-
-        if (!catalog.TryGet(kind.Name, out _))
-        {
-            throw new InvalidOperationException(
-                $"{kind.Name} is not in the notification catalogue. Register it with builder.Notifications(...) "
-                + "in the aggregate's feature configuration.");
-        }
 
         var raised = new NotificationRaisedIntegrationEvent(
             Guid.CreateVersion7(),
