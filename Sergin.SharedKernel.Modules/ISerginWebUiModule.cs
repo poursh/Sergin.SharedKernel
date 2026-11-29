@@ -29,7 +29,7 @@ public interface ISerginWebUiModule : ISerginModule
     IReadOnlyCollection<SerginNavItem> NavItems { get; }
 
     /// <summary>
-    /// Components the shell renders in the app bar, after the activity indicator, in this order. Each must be a public,
+    /// Components the shell renders in the app bar, after the app bar panel, in this order. Each must be a public,
     /// non-abstract <c>IComponent</c> with a parameterless constructor; the catalog refuses anything else at start.
     /// </summary>
     IReadOnlyCollection<Type> AppBarComponents => [];
@@ -39,4 +39,10 @@ public interface ISerginWebUiModule : ISerginModule
     /// <see cref="AppBarComponents"/> applies.
     /// </summary>
     IReadOnlyCollection<Type> PageBannerComponents => [];
+
+    /// <summary>
+    /// Sections this module adds to the shell's app bar panel. The catalog sorts every module's sections by
+    /// <see cref="SerginAppBarPanelSection.Order"/> and refuses a section type that is not a usable component.
+    /// </summary>
+    IReadOnlyCollection<SerginAppBarPanelSection> AppBarPanelSections => [];
 }
