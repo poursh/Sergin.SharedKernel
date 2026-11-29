@@ -2,10 +2,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Sergin.SharedKernel.Application.Events.Integration;
-using Sergin.SharedKernel.Application.Tasks;
 using Sergin.SharedKernel.Application.Securities.Users;
+using Sergin.SharedKernel.Application.Tasks;
 using Sergin.SharedKernel.Application.Times;
 using Sergin.SharedKernel.Domain.Tasks;
+using Sergin.SharedKernel.Infrastructure.Data.EFCore.Outbox;
 using Sergin.SharedKernel.Infrastructure.Data.EFCore.Tasks;
 
 namespace Sergin.SharedKernel.Hosts.Tasks;
@@ -47,6 +48,22 @@ public sealed partial class TaskTriggerRebuildService(
 
     public override Task StartAsync(CancellationToken cancellationToken)
     {
+        // A finished run raises an alert into the module's own outbox, in the run's own save: a context with the task
+        // tables and no outbox could not.
+        string[] withoutOutbox =
+        [
+            .. registrations
+                .Where(registration => !typeof(IOutboxDbContext).IsAssignableFrom(registration.ContextType))
+                .Select(registration => registration.ContextType.FullName ?? registration.ContextType.Name),
+        ];
+
+        if (withoutOutbox.Length > 0)
+        {
+            throw new InvalidOperationException(
+                $"Tasks are enabled for {string.Join(", ", withoutOutbox)}, which does not implement {nameof(IOutboxDbContext)}. "
+                + "A finished task run raises its notification through the module's outbox: implement IOutboxDbContext and call modelBuilder.ApplyOutbox().");
+        }
+
         if (schemas.Length > 0 && !services.GetRequiredService<IServiceProviderIsService>().IsService(typeof(ITaskEngine)))
         {
             throw new InvalidOperationException(

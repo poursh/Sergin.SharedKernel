@@ -1,5 +1,6 @@
 using System.Reflection;
 using Sergin.SharedKernel.Application.Localizations;
+using Sergin.SharedKernel.Application.Notifications;
 
 namespace Sergin.SharedKernel.Application.Aggregates;
 
@@ -81,6 +82,16 @@ public sealed class AggregateFeatureRegistry
 
         return declarations.TryGetValue(aggregateRoot, out Declaration? declaration)
             ? declaration.Permissions
+            : [];
+    }
+
+    /// <summary>The notification kinds <paramref name="aggregateRoot"/> registered; empty for an unconfigured root.</summary>
+    public IReadOnlyCollection<NotificationKind> NotificationsOf(Type aggregateRoot)
+    {
+        ArgumentNullException.ThrowIfNull(aggregateRoot);
+
+        return declarations.TryGetValue(aggregateRoot, out Declaration? declaration)
+            ? declaration.Notifications
             : [];
     }
 
@@ -199,7 +210,8 @@ public sealed class AggregateFeatureRegistry
         }
 
         return new Declaration(
-            builder.Features, builder.AuditExceptions.ToHashSet(), [.. builder.PermissionDefinitions], builder.TextCategory, builder.Name);
+            builder.Features, builder.AuditExceptions.ToHashSet(), [.. builder.PermissionDefinitions], builder.TextCategory, builder.Name,
+            [.. builder.NotificationKinds]);
     }
 
     internal static bool IsConfigurationType(Type type) =>
@@ -210,5 +222,6 @@ public sealed class AggregateFeatureRegistry
         type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IAggregateFeatureConfiguration<>);
 
     private sealed record Declaration(AggregateFeatures Features, IReadOnlySet<Type> AuditExceptions,
-        IReadOnlyCollection<PermissionDefinition> Permissions, TextCategory? Texts, TextDefinition? Name);
+        IReadOnlyCollection<PermissionDefinition> Permissions, TextCategory? Texts, TextDefinition? Name,
+        IReadOnlyCollection<NotificationKind> Notifications);
 }

@@ -24,7 +24,16 @@ public abstract class InboxIntegrationEventHandler<TEvent, TUnitOfWork>(IInbox<T
 
         await Handle(notification.Event, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        await OnCommittedAsync(notification.Event, cancellationToken);
     }
+
+    /// <summary>
+    /// Runs after the save that recorded the inbox row and applied <see cref="Handle"/> has committed, once per
+    /// delivery that was applied; never for a duplicate the inbox skipped. For work that must not run before the commit
+    /// (waking a subscriber that re-reads). A throw here leaves the committed change in place; the relay retries the row,
+    /// and the inbox then skips it.
+    /// </summary>
+    protected virtual Task OnCommittedAsync(TEvent integrationEvent, CancellationToken cancellationToken) => Task.CompletedTask;
 
     /// <summary>
     /// The handler's side effect. Runs at most once per <c>(messageId, handler)</c> pair; must not call

@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Sergin.SharedKernel.Application.Events.Integration;
@@ -17,9 +16,7 @@ namespace Sergin.SharedKernel.Infrastructure.Data.EFCore.Outbox;
 /// </summary>
 internal sealed class OutboxWriter(
     IServiceProvider services,
-    IIntegrationEventTypeRegistry registry,
-    IIntegrationEventSerializer serializer,
-    IntegrationEventContextAccessor eventContext) : IOutboxWriter
+    OutboxMessageFactory messageFactory) : IOutboxWriter
 {
     private static readonly ConcurrentDictionary<Type, Type> translatorTypes = new();
 
@@ -47,20 +44,13 @@ internal sealed class OutboxWriter(
                     + "OnModelCreating.");
             }
 
-            string correlationId = eventContext.CorrelationId
-                ?? Activity.Current?.TraceId.ToString()
-                ?? Guid.CreateVersion7().ToString();
+            // One fallback per domain event, so every row it produces shares a correlation id when no trace or
+            // ambient correlation exists.
+            string fallbackCorrelationId = Guid.CreateVersion7().ToString();
 
             foreach (IIntegrationEventTranslator translator in translators)
             {
-                IIntegrationEvent integrationEvent = translator.Translate(domainEvent);
-
-                outbox.OutboxMessages.Add(OutboxMessage.Create(
-                    registry.NameOf(integrationEvent.GetType()),
-                    serializer.Serialize(integrationEvent),
-                    integrationEvent.OccurredOnUtc,
-                    correlationId,
-                    eventContext.CausationMessageId));
+                outbox.OutboxMessages.Add(messageFactory.Create(translator.Translate(domainEvent), fallbackCorrelationId));
             }
         }
     }

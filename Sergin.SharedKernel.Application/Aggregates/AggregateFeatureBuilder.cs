@@ -1,4 +1,5 @@
 using Sergin.SharedKernel.Application.Localizations;
+using Sergin.SharedKernel.Application.Notifications;
 
 namespace Sergin.SharedKernel.Application.Aggregates;
 
@@ -19,6 +20,9 @@ public abstract class AggregateFeatureBuilder
 
     /// <summary>The permissions the aggregate registered, each definition once.</summary>
     internal List<PermissionDefinition> PermissionDefinitions { get; } = [];
+
+    /// <summary>The notification kinds the aggregate registered, each kind once.</summary>
+    internal List<NotificationKind> NotificationKinds { get; } = [];
 
     /// <summary>The text category the aggregate's fields are declared in, or null.</summary>
     internal TextCategory? TextCategory { get; private protected set; }
@@ -96,6 +100,27 @@ public sealed class AggregateFeatureBuilder<TAggregateRoot> : AggregateFeatureBu
             if (!PermissionDefinitions.Contains(definition))
             {
                 PermissionDefinitions.Add(definition);
+            }
+        }
+
+        return this;
+    }
+
+    /// <summary>
+    /// Registers the notification kinds this aggregate owns, for the notification catalogue. Not an EF feature: it
+    /// adds no column and needs no migration. Registering the same kind again is harmless; the same name from
+    /// another aggregate, or from a module of another schema, fails host start.
+    /// </summary>
+    public AggregateFeatureBuilder<TAggregateRoot> Notifications(NotificationKind kind, params NotificationKind[] more)
+    {
+        ArgumentNullException.ThrowIfNull(kind);
+        ArgumentNullException.ThrowIfNull(more);
+
+        foreach (NotificationKind registered in more.Prepend(kind))
+        {
+            if (!NotificationKinds.Contains(registered))
+            {
+                NotificationKinds.Add(registered);
             }
         }
 

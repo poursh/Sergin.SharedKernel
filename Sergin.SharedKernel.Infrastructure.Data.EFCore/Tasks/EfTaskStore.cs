@@ -1,9 +1,14 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Sergin.SharedKernel.Application.Notifications;
 using Sergin.SharedKernel.Application.Tasks;
+using Sergin.SharedKernel.Domain.Notifications;
 using Sergin.SharedKernel.Domain.Tasks;
 using Sergin.SharedKernel.Infrastructure.Data.EFCore.Aggregates;
+using Sergin.SharedKernel.Infrastructure.Data.EFCore.Notifications;
+using Sergin.SharedKernel.Infrastructure.Data.EFCore.Outbox;
 
 namespace Sergin.SharedKernel.Infrastructure.Data.EFCore.Tasks;
 
@@ -13,7 +18,7 @@ namespace Sergin.SharedKernel.Infrastructure.Data.EFCore.Tasks;
 /// scope filter unless the caller asks to ignore it (the soft-delete filter always applies); runs and run items are
 /// not scoped and take no filter.
 /// </summary>
-internal sealed class EfTaskStore<TContext>(TContext context, string schema) : ITaskStore
+internal sealed class EfTaskStore<TContext>(TContext context, string schema, TaskCatalog catalog, INotificationOutbox notifications) : ITaskStore
     where TContext : DbContext, ITasksDbContext
 {
     // Built once. The identifiers are what ApplyTasks maps in this schema; the run id is a {0} parameter.
@@ -129,8 +134,63 @@ internal sealed class EfTaskStore<TContext>(TContext context, string schema) : I
             counts.Where(count => count.Status == TaskRunItemStatus.Cancelled).Sum(count => count.Count),
             at);
 
+        // Raised before the save, inside the lock transaction: the alert and the completion commit together or not at all.
+        await RaiseFinishedAsync(run, ct);
+
         await context.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
+    }
+
+    /// <summary>
+    /// The finished alert for the person the run acted for, when <see cref="TaskNotifications.KindFor"/> says the run's
+    /// trigger and outcome call for one. A one-record run with a target names that record as the subject; any other run
+    /// links to its row on the Task runs page.
+    /// </summary>
+    private async Task RaiseFinishedAsync(TaskRun run, CancellationToken ct)
+    {
+        RunOutcome outcome = RunOutcomes.Of(run.Status, 0, run.Succeeded, run.Failed, run.Cancelled);
+
+        if (context is not IOutboxDbContext outbox || TaskNotifications.KindFor(run.Trigger, outcome) is not { } kind)
+        {
+            return;
+        }
+
+        int total = run.Succeeded + run.Failed + run.Cancelled;
+        TaskRunItem? only = total == 1
+            ? await context.TaskRunItems.AsNoTracking().SingleOrDefaultAsync(item => item.RunId == run.Id, ct)
+            : null;
+
+        List<NotificationArgument> arguments =
+        [
+            NotificationArgument.Data("Task", run.CommandName),
+            NotificationArgument.Data("Target", only?.TargetLabel ?? total.ToString(CultureInfo.InvariantCulture)),
+        ];
+
+        if (outcome is RunOutcome.Failed or RunOutcome.PartlyFailed)
+        {
+            var error = await context.TaskRunItems.AsNoTracking()
+                .Where(item => item.RunId == run.Id && item.Status == TaskRunItemStatus.Failed
+                    && (item.ErrorDescription != null || item.ErrorCode != null))
+                .OrderBy(item => item.Id)
+                .Select(item => new { item.ErrorCode, item.ErrorDescription })
+                .FirstOrDefaultAsync(ct);
+
+            arguments.Add(NotificationArgument.Data("Error", error?.ErrorDescription ?? string.Empty));
+
+            // The code too, so the reader's language can show its declared text rather than the stored English description.
+            if (error?.ErrorCode is { } code)
+            {
+                arguments.Add(NotificationArgument.Data(TaskNotifications.ErrorCodeArgument, code));
+            }
+        }
+
+        TaskDescriptor? task = catalog.ByName(run.CommandName);
+        NotificationSubject? subject = only?.TargetId is { } targetId && task is not null
+            ? new NotificationSubject(schema, task.Root.Name, targetId)
+            : null;
+        string? href = subject is null ? $"{TaskNotifications.RunsRoute}?module={schema}&{TaskNotifications.RunQueryParameter}={run.Id}" : null;
+
+        notifications.Raise(outbox, kind, NotificationRecipient.ForUser(run.ActingUserId.Value), arguments, subject, href);
     }
 
     /// <summary>

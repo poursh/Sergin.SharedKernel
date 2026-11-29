@@ -44,6 +44,7 @@ public sealed partial class SerginTaskRunsView : IAsyncDisposable
     private Func<string, TextDefinition?> moduleCaption = _ => null;
     private Func<int, string> recordsText = count => count.ToString(CultureInfo.InvariantCulture);
     private string? schema;
+    private Guid? openedRun;
     private SerginAggregateList<TaskRunsListItem>? list;
     private TimeZoneInfo? timeZone;
     private PeriodicTimer? poller;
@@ -55,6 +56,10 @@ public sealed partial class SerginTaskRunsView : IAsyncDisposable
     /// <summary>The schema asked for (the page's <c>?module=</c>); the first module when absent or not listed.</summary>
     [Parameter]
     public string? Module { get; set; }
+
+    /// <summary>The one run to show (the page's <c>?run=</c>); the list opens on it instead of on running runs.</summary>
+    [Parameter]
+    public Guid? Run { get; set; }
 
     [Inject]
     private ISerginDispatcher Dispatcher { get; set; } = default!;
@@ -125,6 +130,9 @@ public sealed partial class SerginTaskRunsView : IAsyncDisposable
     /// <summary>The filter panel's Status field.</summary>
     internal RunOutcome? StatusFilter { get; set; }
 
+    /// <summary>The one run a link asked for; a chip of its own, with no panel field.</summary>
+    internal Guid? RunFilter { get; set; }
+
     /// <summary>The filter panel's Started by field.</summary>
     internal Guid? StartedByFilter { get; set; }
 
@@ -180,14 +188,17 @@ public sealed partial class SerginTaskRunsView : IAsyncDisposable
     {
         string? selected = Module is { } asked && modules.Contains(asked, StringComparer.Ordinal) ? asked : FirstModule;
 
-        if (!string.Equals(selected, schema, StringComparison.Ordinal))
+        if (!string.Equals(selected, schema, StringComparison.Ordinal) || Run != openedRun)
         {
             // Another module: its list starts afresh (keyed on the schema), with none of the last module's filters.
             schema = selected;
+            openedRun = Run;
             ClearFilters();
 
             // Each module's list opens on its running runs; Reset or the chip shows every run.
-            StatusFilter = RunOutcome.Running;
+            // A link to one run shows that run instead.
+            StatusFilter = Run is null ? RunOutcome.Running : null;
+            RunFilter = Run;
             actors = [];
             HasRunning = false;
             runningFilterApplied = false;
@@ -359,6 +370,11 @@ public sealed partial class SerginTaskRunsView : IAsyncDisposable
             filters.Add(new(TaskRunListFields.Status, FilteringType.equals, status.ToString(), Chip(TaskTexts.RunList.Status, OutcomeText(status))));
         }
 
+        if (RunFilter is { } runId)
+        {
+            filters.Add(new(TaskRunListFields.Run, FilteringType.equals, runId.ToString(), Chip(TaskTexts.RunList.Run, runId.ToString())));
+        }
+
         if (StartedByFilter is { } person)
         {
             filters.Add(new(TaskRunListFields.StartedBy, FilteringType.equals, person.ToString(), Chip(TaskTexts.RunList.StartedBy, NameOf(person))));
@@ -396,6 +412,9 @@ public sealed partial class SerginTaskRunsView : IAsyncDisposable
             case TaskRunListFields.Status:
                 StatusFilter = null;
                 break;
+            case TaskRunListFields.Run:
+                RunFilter = null;
+                break;
             case TaskRunListFields.StartedBy:
                 StartedByFilter = null;
                 break;
@@ -415,6 +434,7 @@ public sealed partial class SerginTaskRunsView : IAsyncDisposable
         aggregateFilter = null;
         TaskFilter = null;
         StatusFilter = null;
+        RunFilter = null;
         StartedByFilter = null;
         TriggerFilter = null;
         StartedFilter = null;

@@ -221,6 +221,7 @@ internal sealed class TaskQueries(
             [TaskRunListFields.Trigger] = "r.\"trigger\"",
             [TaskRunListFields.Status] = OutcomeSql,
             [TaskRunListFields.StartedBy] = "r.acting_user_id",
+            [TaskRunListFields.Run] = "r.id",
             // Resolved to task names by the handler before the query is built; never reaches the criteria.
             [TaskRunListFields.Aggregate] = "r.command_name",
         },

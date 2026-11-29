@@ -27,4 +27,16 @@ public interface ISerginWebUiModule : ISerginModule
     TextDefinition? NavCaption => null;
 
     IReadOnlyCollection<SerginNavItem> NavItems { get; }
+
+    /// <summary>
+    /// Components the shell renders in the app bar, after the activity indicator, in this order. Each must be a public,
+    /// non-abstract <c>IComponent</c> with a parameterless constructor; the catalog refuses anything else at start.
+    /// </summary>
+    IReadOnlyCollection<Type> AppBarComponents => [];
+
+    /// <summary>
+    /// Components the shell renders above the page, over the breadcrumb strip, in this order. The same shape rule as
+    /// <see cref="AppBarComponents"/> applies.
+    /// </summary>
+    IReadOnlyCollection<Type> PageBannerComponents => [];
 }

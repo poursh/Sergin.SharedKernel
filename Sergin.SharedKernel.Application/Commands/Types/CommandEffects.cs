@@ -81,7 +81,10 @@ public interface IRemoveValueCommand<TRoot, TId, TValue> : IEntityTarget<TRoot, 
     where TRoot : class, IAggregateRoot<TId>
     where TId : notnull;
 
-/// <summary>No UI and no target rule (for example provisioning an external user).</summary>
+/// <summary>
+/// No target rule: a command with no UI (provisioning an external user), or one that changes only the caller's own state
+/// and has no aggregate effect (marking a notification read).
+/// </summary>
 public interface ISystemCommand;
 
 /// <summary>The command may run once per selected row; allowed only on entity and child targets.</summary>

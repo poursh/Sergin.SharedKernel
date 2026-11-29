@@ -22,7 +22,7 @@
                     }
                 </MudSelect>
             }
-            <SerginAggregateList @key="schema" @ref="list" TItem="TaskRunsListItem" Load="LoadAsync" Searchable="false"
+            <SerginAggregateList @key="@((schema, openedRun))" @ref="list" TItem="TaskRunsListItem" Load="LoadAsync" Searchable="false"
                                  NoRecordsText="TaskUiTexts.RunList.NoRuns" BuildFilters="BuildFilters" OnFilterRemoved="OnFilterRemoved"
                                  OnFiltersReset="OnFiltersReset" OnFilterPanelOpened="OnFilterPanelOpenedAsync"
                                  FilterPanelInitiallyOpen="true" ApplyFiltersAtStart="true">
