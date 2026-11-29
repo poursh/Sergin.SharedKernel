@@ -153,7 +153,7 @@ public sealed partial class SerginAppBarPanel : IDisposable
 
     private IReadOnlyList<SerginAppBarPanelSectionContext> VisibleSections => [.. sections.Where(section => !section.IsHidden)];
 
-    // The dot means one thing: a section has something for the user. Running runs show the busy ring instead.
+    // The dot means one thing: a section has something for the user. Running runs show their own dot.
     private bool Attention => sections.Any(section => !section.IsHidden && section.Attention);
 
     // The first section that is not hidden gives the button its icon and the modal its title; with none, the activity ones.
@@ -422,7 +422,7 @@ public sealed partial class SerginAppBarPanel : IDisposable
         StopPolling();
     }
 
-    // A failed load hides the activity (the Running block and the ring) rather than showing an error in the app bar; it
+    // A failed load hides the activity (the Running block and the running dot) rather than showing an error in the app bar; it
     // was logged. The panel stays only while a section has reported, and the modal closes with it otherwise.
     private void Fail()
     {
