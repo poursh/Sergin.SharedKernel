@@ -57,7 +57,7 @@ public sealed class SerginUiModuleCatalog
     public IReadOnlyList<SerginAppBarPanelSection> AppBarPanelSections { get; }
 
     /// <summary>
-    /// Whether any section asks the shell to record finished task runs.
+    /// Whether any section itself shows the user's finished task runs (the inbox does, through the sys.task.* kinds); the panel then drops its Finished block and Clear.
     /// </summary>
     public bool RecordsFinishedRuns { get; }
 
@@ -67,7 +67,7 @@ public sealed class SerginUiModuleCatalog
     internal SerginUiModuleCatalog WithAppBarPanelSections(IReadOnlyList<SerginAppBarPanelSection> sections) => new(this, sections);
 
     /// <summary>
-    /// Every module's app bar components, in module order, for the layout to render after the activity indicator.
+    /// Every module's app bar components, in module order, for the layout to render after the app bar panel.
     /// </summary>
     public IReadOnlyCollection<Type> AppBarComponents { get; }
 

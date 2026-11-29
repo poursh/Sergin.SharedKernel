@@ -35,7 +35,7 @@ namespace Sergin.SharedKernel.Presentation.Blazor.Tasks;
 /// reopens the Schedule dialog on the saved schedule: a command a generated view shows has its arguments there as saved,
 /// editable and validated as a start's are; a command no view names keeps its arguments as saved (the section rebuilds the
 /// command from the catalogue) and changes only its time and zone.
-/// A command is shown by its view label, the one the activity indicator uses, or by its stable name when no view names it.
+/// A command is shown by its view label, the one the app bar panel uses, or by its stable name when no view names it.
 /// </remarks>
 public sealed partial class SerginTaskSchedulesSection : IDisposable
 {
@@ -383,7 +383,7 @@ public sealed partial class SerginTaskSchedulesSection : IDisposable
 
     private string RunSummaryText(TaskRunListItem run) => TaskUiFormat.RunSummary(Localizer, Formatter, run);
 
-    // A schedule and a one-off run are named by their command's view label (Read profile), as the activity indicator
+    // A schedule and a one-off run are named by their command's view label (Read profile), as the app bar panel
     // names it; a command no view names shows its stable name, as stored.
     private string CommandText(string commandName) =>
         ActivityRows.CommandLabel(commandName, Catalog, Views) is { } label ? Localizer.Text(label) : commandName;

@@ -188,7 +188,7 @@ public static class TaskUiTexts
             "SummaryWithCancelled", "{Status}: {Succeeded} of {Total} succeeded, {Failed} failed, {Cancelled} cancelled");
     }
 
-    /// <summary>The app bar's activity indicator: the user's running and recently finished background runs.</summary>
+    /// <summary>The app bar panel's activity part: the user's running and recently finished background runs.</summary>
     public static class Activity
     {
         private static readonly TextCategory activity = category.Child("Activity");

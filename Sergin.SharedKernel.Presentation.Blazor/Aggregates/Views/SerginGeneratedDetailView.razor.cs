@@ -49,7 +49,7 @@ namespace Sergin.SharedKernel.Presentation.Blazor.Aggregates.Views;
 /// prefilled from the record; Inline, for a user who holds its permissions, the detail field itself as a select or switch
 /// (sent on change) or, for any other value, a <see cref="GeneratedInlineEditCard"/> below the fields. Each send goes
 /// through <see cref="GeneratedSetProperty"/>; every error is shown and the record is read again after any outcome.
-/// A task's action carries a spinner while the activity indicator lists its run on this record as
+/// A task's action carries a spinner while the app bar panel lists its run on this record as
 /// unfinished, and stays clickable; the view re-renders when the indicator's rows change. A task with arguments asks for
 /// them in its edit mode: Dialog, its action opening <see cref="TaskFormDialog"/>; Page, its action linking to its form
 /// page; Inline, for a user who holds its permissions, a <see cref="GeneratedTaskSection"/> below the fields and no action.

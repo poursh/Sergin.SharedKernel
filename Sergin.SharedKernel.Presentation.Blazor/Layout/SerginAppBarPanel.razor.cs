@@ -156,9 +156,12 @@ public sealed partial class SerginAppBarPanel : IDisposable
     // The dot means one thing: a section has something for the user. Running runs show the busy ring instead.
     private bool Attention => sections.Any(section => !section.IsHidden && section.Attention);
 
-    private string ButtonIcon => NoSection ? Icons.Material.Outlined.WorkHistory : sections[0].Section.Icon;
+    // The first section that is not hidden gives the button its icon and the modal its title; with none, the activity ones.
+    private SerginAppBarPanelSection? LeadSection => sections.FirstOrDefault(section => !section.IsHidden)?.Section;
 
-    private TextDefinition TitleText => NoSection ? TaskUiTexts.Activity.Heading : sections[0].Section.Heading;
+    private string ButtonIcon => LeadSection?.Icon ?? Icons.Material.Outlined.WorkHistory;
+
+    private TextDefinition TitleText => LeadSection?.Heading ?? TaskUiTexts.Activity.Heading;
 
     // A section that shows the user's finished runs itself takes Finished and Clear's place.
     private bool ShowsFinished => NoSection || !Modules.RecordsFinishedRuns;
@@ -166,8 +169,6 @@ public sealed partial class SerginAppBarPanel : IDisposable
     private bool ClearShown => ShowsFinished && Finished.Count > 0;
 
     private int RunningCount => rows.Count(row => row.IsRunning);
-
-    private string RunningCountText => Formatter.Number(RunningCount);
 
     private IReadOnlyList<ActivityRow> Running => [.. rows.Where(row => row.IsRunning)];
 
