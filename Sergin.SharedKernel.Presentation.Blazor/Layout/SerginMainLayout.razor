@@ -40,8 +40,9 @@
         {
             <SerginScopePicker @key="scopeVersion" ScopeChanged="OnScopeChanged" />
         }
-        @* The user's background runs; renders nothing until its first load, after the first interactive render. *@
-        <SerginActivityIndicator />
+        @* The app bar panel: the user's background runs and the sections modules add; renders nothing until its first
+           load or a section's report, after the first interactive render. *@
+        <SerginAppBarPanel />
         @* Components modules add to the app bar (the notification bell). *@
         @foreach (Type type in Catalog.AppBarComponents)
         {
