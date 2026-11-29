@@ -92,20 +92,23 @@
                                         <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer.Text(TaskUiTexts.Activity.Cancelled)</MudText>
                                     }
                                 </div>
+                                @* The bar is width 100%: the wrapper carries the inset, the same on both ends, so it never overflows the row. *@
                                 @if (row.IsRunning)
                                 {
-                                    if (row.Total > 1)
-                                    {
-                                        <MudProgressLinear Value="@row.Done" Max="@row.Total" Color="Color.Primary" Class="ms-6 mt-1" />
-                                    }
-                                    else if (row.Progress is { } progress)
-                                    {
-                                        <MudProgressLinear Value="@progress" Max="100" Color="Color.Primary" Class="ms-6 mt-1" />
-                                    }
-                                    else
-                                    {
-                                        <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="ms-6 mt-1" />
-                                    }
+                                    <div class="mx-6 mt-1">
+                                        @if (row.Total > 1)
+                                        {
+                                            <MudProgressLinear Value="@row.Done" Max="@row.Total" Color="Color.Primary" />
+                                        }
+                                        else if (row.Progress is { } progress)
+                                        {
+                                            <MudProgressLinear Value="@progress" Max="100" Color="Color.Primary" />
+                                        }
+                                        else
+                                        {
+                                            <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+                                        }
+                                    </div>
                                 }
                                 @if (ErrorText(row) is { } error)
                                 {
