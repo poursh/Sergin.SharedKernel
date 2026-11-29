@@ -9,7 +9,7 @@
         .sergin-activity-row + .sergin-activity-row { border-top: 1px solid var(--mud-palette-lines-default); }
     </style>
     <div class="sergin-activity d-flex align-center">
-        <MudBadge Content="@RunningCountText" Visible="@(RunningCount > 0)" Color="Color.Secondary" Overlap="true" Origin="Origin.TopRight">
+        <MudBadge Content="@RunningCountText" Visible="@(RunningCount > 0)" Color="Color.Secondary" Dot="true" Overlap="true" Origin="Origin.TopRight">
             <MudButton StartIcon="@Icons.Material.Outlined.WorkHistory" Color="Color.Inherit" Variant="Variant.Text" title="@OpenLabel"
                        aria-label="@OpenLabel" aria-haspopup="dialog" aria-expanded="@(open ? "true" : "false")" Class="sergin-activity-button"
                        OnClick="ToggleAsync">
