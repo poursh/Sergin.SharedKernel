@@ -548,7 +548,13 @@ public sealed partial class SerginAppBarPanel : IDisposable
 
         try
         {
-            await InvokeAsync(StateHasChanged);
+            await InvokeAsync(() =>
+            {
+                // A hide that takes the panel away closes the modal too, as a failed activity read does, so the next
+                // report does not reopen it unasked.
+                IsOpen = IsOpen && Visible;
+                StateHasChanged();
+            });
         }
         catch (ObjectDisposedException)
         {
