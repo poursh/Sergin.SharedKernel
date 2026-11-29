@@ -89,20 +89,15 @@
                             <td>@Time(run.StartedAtUtc)</td>
                             <td>@NameOf(run.ActingUserId)</td>
                             <td>
-                                <div class="d-flex align-center gap-2">
-                                    @if (run.Status == TaskRunStatus.Running)
-                                    {
-                                        <MudProgressCircular Indeterminate="true" Size="Size.Small" Color="Color.Primary" Class="sergin-recent-run-progress" />
-                                    }
-                                    <span>@RunSummaryText(run)</span>
-                                </div>
+                                <SerginRunStatus Outcome="run.Outcome" Total="run.Total" Succeeded="run.Succeeded" Failed="run.Failed"
+                                                 Cancelled="run.Cancelled" Unfinished="run.Unfinished" Progress="run.Progress" />
                             </td>
                             <td style="white-space: nowrap; text-align: right;">
-                                @if (run.Status == TaskRunStatus.Running && !run.Cancelable)
+                                @if (run.Outcome == RunOutcome.Running && !run.Cancelable)
                                 {
                                     <MudText Typo="Typo.caption" Class="mud-text-secondary">@Localizer.Text(TaskUiTexts.Activity.NotCancelable)</MudText>
                                 }
-                                else if (run.Status == TaskRunStatus.Running)
+                                else if (run.Outcome == RunOutcome.Running)
                                 {
                                     <MudButton Size="Size.Small" Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.Cancel"
                                                Class="sergin-recent-run-cancel" OnClick="@(() => CancelRunAsync(run.Id))">

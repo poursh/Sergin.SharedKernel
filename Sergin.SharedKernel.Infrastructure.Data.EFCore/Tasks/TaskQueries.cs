@@ -188,7 +188,7 @@ internal sealed class TaskQueries(
             $"""
             SELECT count(*) {from};
 
-            SELECT {RunColumns}
+            SELECT {RunColumns(quoted)}
             {from}
             ORDER BY r.started_at_utc DESC, r.id DESC
             LIMIT @PageSize OFFSET @Offset;
@@ -469,7 +469,7 @@ internal sealed class TaskQueries(
         // columns is the one that owns them.
         string sql =
             $$"""
-            SELECT {{RunColumns}}
+            SELECT {{RunColumns(quoted)}}
             FROM {{quoted}}.task_runs r
             WHERE ((r.schedule_id IS NOT NULL AND EXISTS (
                         SELECT 1 FROM {{quoted}}.task_schedules
@@ -569,10 +569,14 @@ internal sealed class TaskQueries(
     private static DateTime AsUtc(DateTime value) =>
         value.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(value, DateTimeKind.Utc) : value.ToUniversalTime();
 
-    private const string RunColumns =
+    // A run's columns over task_runs r in the quoted schema: the unfinished count feeds the shown outcome, and a one-item
+    // run's item progress the bar, as the Task runs page reads them.
+    private static string RunColumns(string quoted) =>
         "r.id AS Id, r.command_name AS CommandName, r.\"trigger\" AS Trigger, r.acting_user_id AS ActingUserId, r.status AS Status, "
         + "r.started_at_utc AS StartedAtUtc, r.completed_at_utc AS CompletedAtUtc, r.total AS Total, "
         + "r.succeeded AS Succeeded, r.failed AS Failed, r.cancelled AS Cancelled, "
+        + $"(SELECT count(*) FROM {quoted}.task_run_items u WHERE u.run_id = r.id AND u.status IN ('Pending', 'Running', 'Retrying'))::int AS Unfinished, "
+        + $"CASE WHEN r.total = 1 THEN (SELECT i.progress FROM {quoted}.task_run_items i WHERE i.run_id = r.id ORDER BY i.id LIMIT 1) END::int AS Progress, "
         + "CASE WHEN r.target_kind = 'Collection' THEN r.scope_id END AS ScopeId";
 
     // A name the catalogue no longer knows is cancelable: the cancel handler decides by the same rule.
@@ -591,6 +595,9 @@ internal sealed class TaskQueries(
             row.Succeeded,
             row.Failed,
             row.Cancelled,
+            RunOutcomes.Of(Enum.Parse<TaskRunStatus>(row.Status), row.Unfinished, row.Succeeded, row.Failed, row.Cancelled),
+            row.Unfinished,
+            row.Progress,
             CancelableOf(row.CommandName),
             row.ScopeId);
 
@@ -673,6 +680,10 @@ internal sealed class TaskQueries(
         public int Failed { get; set; }
 
         public int Cancelled { get; set; }
+
+        public int Unfinished { get; set; }
+
+        public int? Progress { get; set; }
 
         public Guid? ScopeId { get; set; }
     }

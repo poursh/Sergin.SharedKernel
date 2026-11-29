@@ -381,8 +381,6 @@ public sealed partial class SerginTaskSchedulesSection : IDisposable
 
     private string NameOf(Guid userId) => TaskUiFormat.NameOf(names, userId);
 
-    private string RunSummaryText(TaskRunListItem run) => TaskUiFormat.RunSummary(Localizer, Formatter, run);
-
     // A schedule and a one-off run are named by their command's view label (Read profile), as the app bar panel
     // names it; a command no view names shows its stable name, as stored.
     private string CommandText(string commandName) =>

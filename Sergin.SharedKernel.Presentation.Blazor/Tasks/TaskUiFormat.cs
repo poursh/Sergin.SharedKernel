@@ -72,22 +72,4 @@ internal static class TaskUiFormat
             ? localizer.Text(TaskUiTexts.Runs.ItemProgress, new { Status = status, Percent = formatter.Number(percent) })
             : status;
     }
-
-    /// <summary>
-    /// One sentence for a run: its status and how many records succeeded and failed, and how many were cancelled when
-    /// any were.
-    /// </summary>
-    public static string RunSummary(IStringLocalizer localizer, ICultureFormatter formatter, TaskRunListItem run)
-    {
-        var values = new
-        {
-            Status = localizer.Text(StatusText(run.Status)),
-            Succeeded = formatter.Number(run.Succeeded),
-            Total = formatter.Number(run.Total),
-            Failed = formatter.Number(run.Failed),
-            Cancelled = formatter.Number(run.Cancelled),
-        };
-
-        return localizer.Text(run.Cancelled > 0 ? TaskUiTexts.Runs.SummaryWithCancelled : TaskUiTexts.Runs.Summary, values);
-    }
 }
