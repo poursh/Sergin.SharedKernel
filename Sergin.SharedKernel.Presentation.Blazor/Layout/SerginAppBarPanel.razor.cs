@@ -170,6 +170,9 @@ public sealed partial class SerginAppBarPanel : IDisposable
 
     private int RunningCount => rows.Count(row => row.IsRunning);
 
+    // The count badge's text, in the viewer's digits.
+    private string RunningCountText => Formatter.Number(RunningCount);
+
     private IReadOnlyList<ActivityRow> Running => [.. rows.Where(row => row.IsRunning)];
 
     // Finished rows the user cleared stay hidden: those that finished at or before the stored watermark.

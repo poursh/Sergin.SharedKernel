@@ -20,17 +20,22 @@
         .sergin-app-bar-panel-row + .sergin-app-bar-panel-row { border-top: 1px solid var(--mud-palette-lines-default); }
     </style>
     <div class="sergin-app-bar-panel d-flex align-center">
-        <MudBadge Visible="@Attention" Color="Color.Secondary" Dot="true" Overlap="true" Origin="Origin.TopRight">
-            <span class="sergin-app-bar-panel-icon">
-                <MudIconButton Icon="@ButtonIcon" Color="Color.Inherit" title="@OpenLabel" aria-label="@OpenLabel"
-                               aria-haspopup="dialog" aria-expanded="@(IsOpen ? "true" : "false")" OnClick="ToggleAsync" />
-                @if (RunningCount > 0)
-                {
-                    <span class="sergin-app-bar-panel-busy" aria-hidden="true">
-                        <MudProgressCircular Indeterminate="true" Color="Color.Inherit" Size="Size.Medium" />
-                    </span>
-                }
-            </span>
+        @* Two badges, one MudBadge each: the running count at the bottom corner, the attention dot at the top. The button's
+           label already says the count. *@
+        <MudBadge Visible="@(RunningCount > 0)" Content="@RunningCountText" Color="Color.Primary" Overlap="true"
+                  Origin="Origin.BottomRight" BadgeClass="sergin-app-bar-panel-count">
+            <MudBadge Visible="@Attention" Color="Color.Secondary" Dot="true" Overlap="true" Origin="Origin.TopRight">
+                <span class="sergin-app-bar-panel-icon">
+                    <MudIconButton Icon="@ButtonIcon" Color="Color.Inherit" title="@OpenLabel" aria-label="@OpenLabel"
+                                   aria-haspopup="dialog" aria-expanded="@(IsOpen ? "true" : "false")" OnClick="ToggleAsync" />
+                    @if (RunningCount > 0)
+                    {
+                        <span class="sergin-app-bar-panel-busy" aria-hidden="true">
+                            <MudProgressCircular Indeterminate="true" Color="Color.Inherit" Size="Size.Medium" />
+                        </span>
+                    }
+                </span>
+            </MudBadge>
         </MudBadge>
         <MudDialog @ref="dialog" @bind-Visible="IsOpen" Options="dialogOptions" Class="sergin-app-bar-panel-dialog" ContentClass="sergin-app-bar-panel-content">
             <TitleContent>
