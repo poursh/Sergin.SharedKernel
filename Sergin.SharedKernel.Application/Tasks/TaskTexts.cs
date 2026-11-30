@@ -120,5 +120,17 @@ public static class TaskTexts
         public static readonly TextDefinition CancelledTitle = Category.Text("CancelledTitle", "Task cancelled");
 
         public static readonly TextDefinition CancelledBody = Category.Text("CancelledBody", "{Task} was cancelled. Records: {Target}.");
+
+        public static readonly TextDefinition SucceededSkippedBody =
+            Category.Text("SucceededSkippedBody", "{Task} finished. Records: {Target}. {Skipped} skipped: already running.");
+
+        public static readonly TextDefinition PartlyFailedSkippedBody = Category.Text(
+            "PartlyFailedSkippedBody", "{Task} partly failed. Records: {Target}. {Error} {Skipped} skipped: already running.");
+
+        public static readonly TextDefinition FailedSkippedBody = Category.Text(
+            "FailedSkippedBody", "{Task} failed. Records: {Target}. {Error} {Skipped} skipped: already running.");
+
+        public static readonly TextDefinition CancelledSkippedBody =
+            Category.Text("CancelledSkippedBody", "{Task} was cancelled. Records: {Target}. {Skipped} skipped: already running.");
     }
 }

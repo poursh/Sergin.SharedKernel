@@ -91,7 +91,7 @@
                             <td>@NameOf(run.ActingUserId)</td>
                             <td>
                                 <SerginRunStatus Outcome="run.Outcome" Total="run.Total" Succeeded="run.Succeeded" Failed="run.Failed"
-                                                 Cancelled="run.Cancelled" Unfinished="run.Unfinished" Progress="run.Progress" />
+                                                 Cancelled="run.Cancelled" Skipped="run.Skipped" Unfinished="run.Unfinished" Progress="run.Progress" />
                             </td>
                             <td style="white-space: nowrap; text-align: right;">
                                 @if (run.Outcome == RunOutcome.Running && !run.Cancelable)

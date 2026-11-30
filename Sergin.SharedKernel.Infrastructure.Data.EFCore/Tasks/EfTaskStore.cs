@@ -166,7 +166,7 @@ internal sealed class EfTaskStore<TContext>(TContext context, string schema, Tas
     {
         RunOutcome outcome = RunOutcomes.Of(run.Status, 0, run.Succeeded, run.Failed, run.Cancelled, run.SkippedCount);
 
-        if (context is not IOutboxDbContext outbox || TaskNotifications.KindFor(run.Trigger, outcome) is not { } kind)
+        if (context is not IOutboxDbContext outbox || TaskNotifications.KindFor(run.Trigger, outcome, run.SkippedCount) is not { } kind)
         {
             return;
         }
@@ -181,6 +181,11 @@ internal sealed class EfTaskStore<TContext>(TContext context, string schema, Tas
             NotificationArgument.Data("Task", run.CommandName),
             NotificationArgument.Data("Target", only?.TargetLabel ?? total.ToString(CultureInfo.InvariantCulture)),
         ];
+
+        if (run.SkippedCount > 0)
+        {
+            arguments.Add(NotificationArgument.Data("Skipped", run.SkippedCount.ToString(CultureInfo.InvariantCulture)));
+        }
 
         if (outcome is RunOutcome.Failed or RunOutcome.PartlyFailed)
         {

@@ -258,7 +258,8 @@ public sealed partial class SerginGeneratedTaskFormView<TRoot, TTask> : IDisposa
             return;
         }
 
-        GeneratedTaskStarts.Notify(ActivityPanel, Snackbar, Localizer, Formatter, Targets.Count);
+        GeneratedTaskStarts.Notify(
+            ActivityPanel, Snackbar, Localizer, Formatter, Targets.Count, GeneratedTaskStarts.SkippedOf(result));
         await Host.LeaveAsync(LeaveHref);
     }
 }

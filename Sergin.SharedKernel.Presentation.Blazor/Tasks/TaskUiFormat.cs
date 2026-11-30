@@ -58,6 +58,7 @@ internal static class TaskUiFormat
             TaskRunItemStatus.Retrying => TaskUiTexts.Runs.ItemRetrying,
             TaskRunItemStatus.Succeeded => TaskUiTexts.Runs.ItemSucceeded,
             TaskRunItemStatus.Cancelled => TaskUiTexts.Runs.ItemCancelled,
+            TaskRunItemStatus.Skipped => TaskUiTexts.Runs.ItemSkipped,
             _ => TaskUiTexts.Runs.ItemFailed,
         };
 

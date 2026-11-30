@@ -115,7 +115,7 @@
                     <MudTd DataLabel="@Localizer.Text(TaskTexts.RunList.StartedAt.Label)" Style="white-space: nowrap;">@Time(context.StartedAtUtc)</MudTd>
                     <MudTd DataLabel="@Localizer.Text(TaskTexts.RunList.Status.Label)">
                         <SerginRunStatus Outcome="context.Outcome" Total="context.Total" Succeeded="context.Succeeded" Failed="context.Failed"
-                                         Cancelled="context.Cancelled" Unfinished="context.Unfinished" Progress="context.Progress" />
+                                         Cancelled="context.Cancelled" Skipped="context.Skipped" Unfinished="context.Unfinished" Progress="context.Progress" />
                     </MudTd>
                 </RowTemplate>
                 <RowCommands>

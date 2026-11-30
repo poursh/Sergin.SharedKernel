@@ -66,6 +66,10 @@ public static class ShellTexts
         /// <summary>What a generated list reports after starting a task on its selected rows; <c>{Count}</c> is their number.</summary>
         public static TextDefinition TaskStartedMany { get; } =
             category.Text("TaskStartedMany", "Started for {Count} records. It keeps running in the background.");
+
+        /// <summary>What a start over several records reports when some were busy with the task and were skipped.</summary>
+        public static TextDefinition TaskStartedSkipped { get; } =
+            category.Text("TaskStartedSkipped", "Started for {Started} records. {Skipped} skipped: already running.");
     }
 
     /// <summary>The generated create and edit forms' default words.</summary>

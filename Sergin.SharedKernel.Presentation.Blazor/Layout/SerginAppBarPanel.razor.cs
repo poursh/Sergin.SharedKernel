@@ -588,6 +588,17 @@ public sealed partial class SerginAppBarPanel : IDisposable
         string command = CommandText(row);
         (string message, Severity severity) = row.State switch
         {
+            RunOutcome.Succeeded when row.Skipped > 0 => (
+                Localizer.Text(
+                    TaskUiTexts.Activity.FinishedSucceededSkipped,
+                    new
+                    {
+                        Command = command,
+                        Done = Formatter.Number(row.Done),
+                        Total = Formatter.Number(row.Total),
+                        Skipped = Formatter.Number(row.Skipped),
+                    }),
+                Severity.Success),
             RunOutcome.Succeeded => (
                 Localizer.Text(TaskUiTexts.Activity.FinishedSucceeded, new { Command = command, row.Target }), Severity.Success),
             RunOutcome.Failed => (

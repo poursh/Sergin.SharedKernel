@@ -31,6 +31,10 @@ public sealed partial class SerginRunStatus
     [Parameter]
     public int Cancelled { get; set; }
 
+    /// <summary>Records skipped because they were busy with the task.</summary>
+    [Parameter]
+    public int Skipped { get; set; }
+
     /// <summary>Records still waiting or running.</summary>
     [Parameter]
     public int Unfinished { get; set; }
@@ -41,5 +45,5 @@ public sealed partial class SerginRunStatus
 
     private string OutcomeText => Localizer.Text(TaskTexts.RunList.Outcomes.For(Outcome));
 
-    private string SummaryText => TaskRunRows.Summary(Localizer, Formatter, Succeeded, Total, Failed, Cancelled);
+    private string SummaryText => TaskRunRows.Summary(Localizer, Formatter, Succeeded, Total, Failed, Cancelled, Skipped);
 }
