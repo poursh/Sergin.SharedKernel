@@ -17,9 +17,9 @@
     <div class="sergin-app-bar-panel d-flex align-center">
         @* Two dots, one MudBadge each: a run is unfinished (top left), a section has something to read (top right). The
            button's label says the count. *@
-        <MudBadge Visible="@(RunningCount > 0)" Content="@RunningCountText" Color="Color.Success" Overlap="true" Dot="true" Bordered="true"
+        <MudBadge Visible="@(RunningCount > 0)" Color="Color.Info" Overlap="true" Dot="true" Bordered="true"
                   Origin="Origin.TopLeft" BadgeClass="sergin-app-bar-panel-count">
-            <MudBadge Visible="@Attention" Color="Color.Secondary" Dot="true" Overlap="true" Origin="Origin.TopRight" BadgeClass="sergin-app-bar-panel-attention">
+            <MudBadge Visible="@Attention" Color="Color.Secondary" Dot="true" Overlap="true" Bordered="true" Origin="Origin.TopRight" BadgeClass="sergin-app-bar-panel-attention">
                 <MudIconButton Icon="@ButtonIcon" Color="Color.Inherit" title="@OpenLabel" aria-label="@OpenLabel"
                                aria-haspopup="dialog" aria-expanded="@(IsOpen ? "true" : "false")" OnClick="ToggleAsync" />
             </MudBadge>
