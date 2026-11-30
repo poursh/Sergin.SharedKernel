@@ -6,9 +6,10 @@ namespace Sergin.SharedKernel.Application.Commands.Configuration;
 /// type (<c>dm.device.read-device-profile</c>) unless <c>Name(...)</c> kept an old one. <paramref name="InactivityTimeout"/>
 /// is the longest silence one attempt may keep, <paramref name="MaxDuration"/> the hard cap on its wall time (null for
 /// none), <paramref name="Cancelable"/> whether a person may cancel a run, and <paramref name="Schedulable"/> whether it may
-/// be saved on a cron or as a run-once.
+/// be saved on a cron or as a run-once, and <paramref name="OnePerRecord"/> whether one record takes only one unfinished
+/// run of it at a time.
 /// </summary>
-public sealed record TaskSettings(string Name, TimeSpan InactivityTimeout, TimeSpan? MaxDuration, bool Cancelable, bool Schedulable)
+public sealed record TaskSettings(string Name, TimeSpan InactivityTimeout, TimeSpan? MaxDuration, bool Cancelable, bool Schedulable, bool OnePerRecord = false)
 {
     /// <summary>The inactivity timeout of a task that declares none.</summary>
     public static TimeSpan DefaultInactivityTimeout { get; } = TimeSpan.FromMinutes(5);
