@@ -80,10 +80,10 @@ public sealed class TaskSchedule : AggregateRoot<TaskScheduleId>
     public void LinkTrigger(Guid engineTriggerId) => EngineTriggerId = engineTriggerId;
 }
 
-public sealed record TaskScheduleId(Guid Value);
+public sealed record TaskScheduleId(Guid Value) : IValueObject<Guid>;
 
 /// <summary>One picked record: the target's id.</summary>
-public sealed record TaskScheduleTarget(Guid TargetId);
+public sealed record TaskScheduleTarget(Guid TargetId) : IValueObject;
 
 public enum TaskScheduleState
 {

@@ -2,7 +2,7 @@
 
 namespace Sergin.SharedKernel.Domain;
 
-public record RowVersion
+public record RowVersion : IValueObject<Guid>
 {
     private RowVersion(Guid value)
     {
