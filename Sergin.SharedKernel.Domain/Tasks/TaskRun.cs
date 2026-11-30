@@ -125,7 +125,7 @@ public sealed record TaskRunDefinition(
     string ScopePath,
     string CommandName,
     string Arguments,
-    TaskRunTargetKind TargetKind = TaskRunTargetKind.Entity);
+    TaskRunTargetKind TargetKind = TaskRunTargetKind.Entity) : IValueObject;
 
 /// <summary>What a run's items target; stored as its name.</summary>
 public enum TaskRunTargetKind

@@ -13,7 +13,7 @@ namespace Sergin.SharedKernel.Domain;
 /// <remarks>
 /// Equality compares the key type as well as the value, so two key types holding the same text are never equal.
 /// </remarks>
-public abstract partial record SerginStringKey
+public abstract partial record SerginStringKey : IValueObject<string>
 {
     public const char Separator = '.';
     public const string SegmentPattern = "[a-z]+(-[a-z]+)*";
