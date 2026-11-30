@@ -64,7 +64,7 @@ internal sealed class RunTaskOnceCommandHandler(
             return Error.NotFound();
         }
 
-        ErrorOr<Guid> started = await starter.StartAsync(
+        ErrorOr<StartedRun> started = await starter.StartAsync(
             stores.For(request.Schema),
             new TaskRunStart(
                 null,
@@ -77,6 +77,6 @@ internal sealed class RunTaskOnceCommandHandler(
                 request.Targets),
             cancellationToken);
 
-        return started.IsError ? started.Errors : new TaskScheduleRunStartedResponse(started.Value);
+        return started.IsError ? started.Errors : new TaskScheduleRunStartedResponse(started.Value.RunId);
     }
 }

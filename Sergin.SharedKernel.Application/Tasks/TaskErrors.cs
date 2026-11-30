@@ -70,6 +70,34 @@ public static class TaskErrors
             ErrorText.Of(TaskTexts.AlreadyRunning.Key.Value, arguments));
     }
 
+    /// <summary><see cref="AlreadyRunningOnRecord"/>'s code.</summary>
+    public const string AlreadyRunningOnRecordCode = "Tasks.AlreadyRunningOnRecord";
+
+    /// <summary>
+    /// A start of a task taking one unfinished run per record where every picked record already has one.
+    /// <paramref name="taskLabel"/> fills the text as given; over one record it names <paramref name="target"/>, over
+    /// several their <paramref name="count"/>. It says nothing about the run in the way: not its user, not its scope.
+    /// </summary>
+    public static Error AlreadyRunningOnRecord(string taskLabel, string target, int count)
+    {
+        TextDefinition text = count == 1 ? TaskTexts.AlreadyRunningOnRecord : TaskTexts.AlreadyRunningOnRecords;
+        Dictionary<string, object?> arguments = new(StringComparer.Ordinal) { ["Task"] = taskLabel };
+
+        if (count == 1)
+        {
+            arguments["Target"] = target;
+        }
+        else
+        {
+            arguments["Count"] = count;
+        }
+
+        return Error.Conflict(
+            AlreadyRunningOnRecordCode,
+            TextPlaceholders.Format(text.Default, arguments, CultureInfo.InvariantCulture),
+            ErrorText.Of(text.Key.Value, arguments));
+    }
+
     /// <summary>
     /// <paramref name="error"/>, refused for one picked record only, named by <paramref name="targetLabel"/> as the person
     /// saw it: same code and type, its text "{Target}: {Error}" with the original text as the error.

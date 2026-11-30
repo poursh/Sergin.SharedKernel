@@ -47,13 +47,14 @@ internal sealed partial class TaskScheduleRunner(
 
         if (!await store.HasUnfinishedRunAsync(task.Id, ct))
         {
-            ErrorOr<Guid> started = await starter.StartAsync(
+            ErrorOr<StartedRun> started = await starter.StartAsync(
                 store,
                 new TaskRunStart(
                     task.Id, TaskRunTrigger.Schedule, task.DelegatingUserId, scopeId, scopePath, task.CommandName, task.Arguments, [.. task.Targets]),
                 ct);
 
-            if (!started.IsError)
+            // Every record busy: the starter already saved the run that says so.
+            if (!started.IsError || started.FirstError.Code == TaskErrors.AlreadyRunningOnRecordCode)
             {
                 return;
             }

@@ -50,6 +50,18 @@ public static class TaskTexts
     /// <summary>A start of a collection task while a run of it is still running in the same scope.</summary>
     public static readonly TextDefinition AlreadyRunning = errors.Text("AlreadyRunning", "{Task} is already running in {Scope}.");
 
+    /// <summary>A start over one record that already has an unfinished run of a task taking one per record.</summary>
+    public static readonly TextDefinition AlreadyRunningOnRecord =
+        errors.Text("AlreadyRunningOnRecord", "{Task} is already running on {Target}.");
+
+    /// <summary>A start over several records, every one of which already has an unfinished run of the task.</summary>
+    public static readonly TextDefinition AlreadyRunningOnRecords =
+        errors.Text("AlreadyRunningOnRecords", "{Task} is already running on all {Count} selected records.");
+
+    /// <summary>Why a run's item was not sent: stored on the item as it is, in English.</summary>
+    public static readonly TextDefinition SkippedAlreadyRunning =
+        errors.Text("SkippedAlreadyRunning", "Skipped: already running on this record.");
+
     /// <summary>A cancel of a run that already finished.</summary>
     public static readonly TextDefinition RunFinished = errors.Text("RunFinished", "This run has already finished.");
 

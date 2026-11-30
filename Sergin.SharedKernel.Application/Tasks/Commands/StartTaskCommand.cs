@@ -22,7 +22,8 @@ public sealed record StartTaskCommand(
     ITaskCommand Template,
     IReadOnlyCollection<TaskTarget> Targets) : ICommand<TaskRunStartedResponse>;
 
-public sealed record TaskRunStartedResponse(TaskRunRef Run);
+/// <summary>The run a start made; <paramref name="Skipped"/> counts the picked records it did not take, each busy with the task.</summary>
+public sealed record TaskRunStartedResponse(TaskRunRef Run, int Skipped = 0);
 
 internal sealed class StartTaskCommandValidator : AbstractValidator<StartTaskCommand>
 {
@@ -105,7 +106,7 @@ internal sealed class StartTaskCommandHandler(
             return Error.NotFound();
         }
 
-        ErrorOr<Guid> started = await starter.StartAsync(
+        ErrorOr<StartedRun> started = await starter.StartAsync(
             stores.For(schema),
             new TaskRunStart(
                 null, TaskRunTrigger.Manual, caller.Id, scopeId, scopePath, command.Name, arguments,
@@ -113,7 +114,9 @@ internal sealed class StartTaskCommandHandler(
                 LabelsOf(request.Targets)),
             cancellationToken);
 
-        return started.IsError ? started.Errors : new TaskRunStartedResponse(new TaskRunRef(schema, started.Value));
+        return started.IsError
+            ? started.Errors
+            : new TaskRunStartedResponse(new TaskRunRef(schema, started.Value.RunId), started.Value.Skipped);
     }
 
     private static Dictionary<Guid, string> LabelsOf(IReadOnlyCollection<TaskTarget> targets)
