@@ -17,6 +17,12 @@ public sealed class TaskRunItem
     /// <summary>The target's title as the person saw it when the run started, as stored (user data); null when none was given.</summary>
     public string? TargetLabel { get; private set; }
 
+    /// <summary>
+    /// The task's name when the task takes one unfinished run per record, else null. The store holds one unfinished item
+    /// per key and target. Set at creation, never changed.
+    /// </summary>
+    public string? ExclusiveKey { get; private set; }
+
     public TaskRunItemStatus Status { get; private set; }
 
     public int Attempts { get; private set; }
@@ -50,13 +56,15 @@ public sealed class TaskRunItem
     /// <summary>The longest label kept; a longer one is cut at start.</summary>
     public const int MaxTargetLabelLength = 200;
 
-    public static TaskRunItem Create(Guid runId, Guid? targetId, DateTime at, string? targetLabel = null) =>
+    public static TaskRunItem Create(
+        Guid runId, Guid? targetId, DateTime at, string? targetLabel = null, string? exclusiveKey = null) =>
         new()
         {
             Id = Guid.CreateVersion7(),
             RunId = runId,
             TargetId = targetId,
             TargetLabel = targetLabel,
+            ExclusiveKey = exclusiveKey,
             Status = TaskRunItemStatus.Pending,
             LastActivityAtUtc = at,
         };
@@ -107,6 +115,15 @@ public sealed class TaskRunItem
         CompletedAtUtc = at;
     }
 
+    /// <summary>The record already had an unfinished run of the task when this one started: never sent, final.</summary>
+    public void MarkSkipped(string code, string description, DateTime at)
+    {
+        Status = TaskRunItemStatus.Skipped;
+        ErrorCode = code;
+        ErrorDescription = description;
+        CompletedAtUtc = at;
+    }
+
     /// <summary>
     /// The run was cancelled before this item finished: final, never retried. Its last error, if a retry left one, is kept.
     /// The store cancels items in the database instead (one update under the run's lock); this is its in-memory form.
@@ -128,4 +145,7 @@ public enum TaskRunItemStatus
 
     /// <summary>The run was cancelled before the item finished. Final, like Succeeded and Failed.</summary>
     Cancelled,
+
+    /// <summary>Never sent: its record already had an unfinished run of the task. Final.</summary>
+    Skipped,
 }

@@ -75,6 +75,20 @@ internal sealed class EfTaskStore<TContext>(TContext context, string schema, Tas
                 && run.TargetKind == TaskRunTargetKind.Collection,
             ct);
 
+    public async Task<IReadOnlyCollection<Guid>> ListBusyTargetsAsync(
+        string exclusiveKey, IReadOnlyCollection<Guid> targetIds, CancellationToken ct)
+    {
+        Guid?[] asked = [.. targetIds.Select(target => (Guid?)target)];
+
+        return await context.TaskRunItems
+            .Where(item => item.ExclusiveKey == exclusiveKey && asked.Contains(item.TargetId))
+            .Where(item => item.Status == TaskRunItemStatus.Pending
+                || item.Status == TaskRunItemStatus.Running
+                || item.Status == TaskRunItemStatus.Retrying)
+            .Select(item => item.TargetId!.Value)
+            .ToListAsync(ct);
+    }
+
     public async Task<(TaskRun Run, TaskRunItem Item)?> GetRunItemAsync(Guid runItemId, CancellationToken ct)
     {
         TaskRunItem? item = await context.TaskRunItems.SingleOrDefaultAsync(one => one.Id == runItemId, ct);
@@ -123,7 +137,8 @@ internal sealed class EfTaskStore<TContext>(TContext context, string schema, Tas
             .Select(group => new { Status = group.Key, Count = group.Count() })
             .ToListAsync(ct);
 
-        if (counts.Exists(count => count.Status is not (TaskRunItemStatus.Succeeded or TaskRunItemStatus.Failed or TaskRunItemStatus.Cancelled)))
+        if (counts.Exists(count => count.Status is not (TaskRunItemStatus.Succeeded or TaskRunItemStatus.Failed
+            or TaskRunItemStatus.Cancelled or TaskRunItemStatus.Skipped)))
         {
             return;
         }
@@ -132,7 +147,8 @@ internal sealed class EfTaskStore<TContext>(TContext context, string schema, Tas
             counts.Where(count => count.Status == TaskRunItemStatus.Succeeded).Sum(count => count.Count),
             counts.Where(count => count.Status == TaskRunItemStatus.Failed).Sum(count => count.Count),
             counts.Where(count => count.Status == TaskRunItemStatus.Cancelled).Sum(count => count.Count),
-            at);
+            at,
+            counts.Where(count => count.Status == TaskRunItemStatus.Skipped).Sum(count => count.Count));
 
         // Raised before the save, inside the lock transaction: the alert and the completion commit together or not at all.
         await RaiseFinishedAsync(run, ct);
@@ -155,7 +171,7 @@ internal sealed class EfTaskStore<TContext>(TContext context, string schema, Tas
             return;
         }
 
-        int total = run.Succeeded + run.Failed + run.Cancelled;
+        int total = run.Total;
         TaskRunItem? only = total == 1
             ? await context.TaskRunItems.AsNoTracking().SingleOrDefaultAsync(item => item.RunId == run.Id, ct)
             : null;
@@ -386,6 +402,12 @@ internal sealed class EfTaskStore<TContext>(TContext context, string schema, Tas
         {
             context.ChangeTracker.Clear();
             return StartedRunSave.CollectionRunning;
+        }
+        catch (DbUpdateException exception) when (
+            exception.InnerException is Npgsql.PostgresException { SqlState: "23505", ConstraintName: TasksModelBuilderExtensions.ExclusiveItemIndexName })
+        {
+            context.ChangeTracker.Clear();
+            return StartedRunSave.RecordBusy;
         }
     }
 
