@@ -181,6 +181,9 @@ public static class TaskUiTexts
 
         public static TextDefinition ItemCancelled { get; } = runs.Text("ItemCancelled", "Cancelled");
 
+        /// <summary>A record not sent because it already had an unfinished run of the task.</summary>
+        public static TextDefinition ItemSkipped { get; } = runs.Text("ItemSkipped", "Skipped");
+
         /// <summary>A running item's status with the percent its command last reported.</summary>
         public static TextDefinition ItemProgress { get; } = runs.Text("ItemProgress", "{Status} · {Percent}%");
     }
@@ -216,6 +219,10 @@ public static class TaskUiTexts
         /// <summary>A run cancelled part way through with no failure: what was done before the cancel, and what was not.</summary>
         public static TextDefinition FinishedPartlyCancelled { get; } = activity.Text(
             "FinishedPartlyCancelled", "{Command} finished for {Done} of {Total} records; {Cancelled} cancelled.");
+
+        /// <summary>A run that did its free records and skipped the busy ones.</summary>
+        public static TextDefinition FinishedSucceededSkipped { get; } = activity.Text(
+            "FinishedSucceededSkipped", "{Command} finished for {Done} of {Total} records; {Skipped} skipped: already running.");
 
         /// <summary>A running run's records done so far, under its progress bar.</summary>
         public static TextDefinition Progress { get; } = activity.Text("Progress", "{Done} / {Total}");
@@ -259,6 +266,14 @@ public static class TaskUiTexts
         /// <summary>A finished run's counts when some of its records were cancelled.</summary>
         public static TextDefinition SummaryWithCancelled { get; } =
             runList.Text("SummaryWithCancelled", "{Succeeded} of {Total} succeeded, {Failed} failed, {Cancelled} cancelled");
+
+        /// <summary>A finished run's counts when some of its records were skipped as busy.</summary>
+        public static TextDefinition SummaryWithSkipped { get; } =
+            runList.Text("SummaryWithSkipped", "{Succeeded} of {Total} succeeded, {Failed} failed, {Skipped} skipped");
+
+        public static TextDefinition SummaryWithCancelledAndSkipped { get; } = runList.Text(
+            "SummaryWithCancelledAndSkipped",
+            "{Succeeded} of {Total} succeeded, {Failed} failed, {Cancelled} cancelled, {Skipped} skipped");
 
         /// <summary>The records dialog's column of when each record finished.</summary>
         public static TextDefinition FinishedAt { get; } = runList.Text("FinishedAt", "Finished");

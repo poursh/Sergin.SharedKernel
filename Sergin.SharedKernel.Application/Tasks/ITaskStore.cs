@@ -37,6 +37,13 @@ public interface ITaskStore
     /// </summary>
     Task<bool> HasRunningCollectionRunAsync(string commandName, Guid scopeId, CancellationToken ct);
 
+    /// <summary>
+    /// Which of <paramref name="targetIds"/> have an unfinished (Pending, Running or Retrying) item with
+    /// <paramref name="exclusiveKey"/>, in any scope: the one-run-per-record rule's advisory question (the store's unique
+    /// index is its guarantee).
+    /// </summary>
+    Task<IReadOnlyCollection<Guid>> ListBusyTargetsAsync(string exclusiveKey, IReadOnlyCollection<Guid> targetIds, CancellationToken ct);
+
     /// <summary>The run item and its run, tracked; null when either is gone (purged).</summary>
     Task<(TaskRun Run, TaskRunItem Item)?> GetRunItemAsync(Guid runItemId, CancellationToken ct);
 
@@ -44,7 +51,7 @@ public interface ITaskStore
     Task<TaskRun?> GetRunAsync(Guid runId, CancellationToken ct);
 
     /// <summary>
-    /// Completes the run with its counts (succeeded, failed, cancelled) once no item is still pending, running or
+    /// Completes the run with its counts (succeeded, failed, cancelled, skipped) once no item is still pending, running or
     /// retrying; saves.
     /// </summary>
     Task CompleteRunIfFinishedAsync(Guid runId, DateTime at, CancellationToken ct);
@@ -120,8 +127,9 @@ public interface ITaskStore
 
     /// <summary>
     /// Saves a run just added, and answers which overlap guarantee refused it, if one did: another run of the same
-    /// schedule is Running, or another run of the same collection task is Running in the same scope. When refused, the
-    /// pending changes are discarded, so the caller can record a Skipped run instead.
+    /// schedule is Running, another run of the same collection task is Running in the same scope, or one of its items'
+    /// records already has an unfinished item with the same exclusive key. When refused, the pending changes are discarded,
+    /// so the caller can record a Skipped run instead, or build the run again.
     /// </summary>
     Task<StartedRunSave> TrySaveStartedRunAsync(CancellationToken ct);
 
@@ -144,4 +152,7 @@ public enum StartedRunSave
 
     /// <summary>Another run of the same collection task is Running in the same scope.</summary>
     CollectionRunning,
+
+    /// <summary>A record of the run already has an unfinished item with the same exclusive key.</summary>
+    RecordBusy,
 }

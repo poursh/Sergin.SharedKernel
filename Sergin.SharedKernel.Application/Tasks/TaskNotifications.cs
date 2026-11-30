@@ -35,15 +35,32 @@ public static class TaskNotifications
     public static NotificationKind Cancelled { get; } = NotificationKind.Create(
         "sys.task.cancelled", TaskTexts.Notifications.CancelledTitle, TaskTexts.Notifications.CancelledBody);
 
-    public static IReadOnlyList<NotificationKind> Kinds { get; } = [Succeeded, PartlyFailed, Failed, Cancelled];
+    // The same four, each saying how many records were skipped because they were busy: a body has no optional sentence.
+    public static NotificationKind SucceededSkipped { get; } = NotificationKind.Create(
+        "sys.task.succeeded-skipped", TaskTexts.Notifications.SucceededTitle, TaskTexts.Notifications.SucceededSkippedBody);
 
-    /// <summary>The kind to raise for a run that ended as <paramref name="outcome"/> after being started as <paramref name="trigger"/>; null for none.</summary>
-    public static NotificationKind? KindFor(TaskRunTrigger trigger, RunOutcome outcome) => outcome switch
+    public static NotificationKind PartlyFailedSkipped { get; } = NotificationKind.Create(
+        "sys.task.partly-failed-skipped", TaskTexts.Notifications.PartlyFailedTitle, TaskTexts.Notifications.PartlyFailedSkippedBody);
+
+    public static NotificationKind FailedSkipped { get; } = NotificationKind.Create(
+        "sys.task.failed-skipped", TaskTexts.Notifications.FailedTitle, TaskTexts.Notifications.FailedSkippedBody);
+
+    public static NotificationKind CancelledSkipped { get; } = NotificationKind.Create(
+        "sys.task.cancelled-skipped", TaskTexts.Notifications.CancelledTitle, TaskTexts.Notifications.CancelledSkippedBody);
+
+    public static IReadOnlyList<NotificationKind> Kinds { get; } =
+        [Succeeded, PartlyFailed, Failed, Cancelled, SucceededSkipped, PartlyFailedSkipped, FailedSkipped, CancelledSkipped];
+
+    /// <summary>
+    /// The kind to raise for a run that ended as <paramref name="outcome"/> after being started as <paramref name="trigger"/>,
+    /// the one counting them when <paramref name="skipped"/> records were skipped; null for none.
+    /// </summary>
+    public static NotificationKind? KindFor(TaskRunTrigger trigger, RunOutcome outcome, int skipped = 0) => outcome switch
     {
-        RunOutcome.PartlyFailed => PartlyFailed,
-        RunOutcome.Failed => Failed,
-        RunOutcome.Succeeded when trigger != TaskRunTrigger.Schedule => Succeeded,
-        RunOutcome.Cancelled when trigger != TaskRunTrigger.Schedule => Cancelled,
+        RunOutcome.PartlyFailed => skipped > 0 ? PartlyFailedSkipped : PartlyFailed,
+        RunOutcome.Failed => skipped > 0 ? FailedSkipped : Failed,
+        RunOutcome.Succeeded when trigger != TaskRunTrigger.Schedule => skipped > 0 ? SucceededSkipped : Succeeded,
+        RunOutcome.Cancelled when trigger != TaskRunTrigger.Schedule => skipped > 0 ? CancelledSkipped : Cancelled,
         _ => null,
     };
 }

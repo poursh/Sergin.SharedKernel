@@ -25,6 +25,12 @@ public static class TasksModelBuilderExtensions
 
     internal const string StaleItemsIndexName = "ix_task_run_items_unfinished_last_activity";
 
+    /// <summary>
+    /// The partial unique index that lets one record hold one unfinished item per exclusive key: the guarantee of
+    /// <c>OnePerRecord()</c>. The start's check before the insert is advisory.
+    /// </summary>
+    internal const string ExclusiveItemIndexName = "ix_task_run_items_exclusive_unfinished";
+
     public static ModelBuilder ApplyTasks(this ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
@@ -68,6 +74,7 @@ public static class TasksModelBuilderExtensions
 
             // Zero for every run that predates cancelling, and for every run until it completes.
             run.Property(x => x.Cancelled).HasDefaultValue(0);
+            run.Property(x => x.SkippedCount).HasColumnName("skipped").HasDefaultValue(0);
 
             // A deleted task is soft-deleted and keeps its history, so nothing cascades from it.
             run.HasOne<TaskSchedule>().WithMany().HasForeignKey(x => x.ScheduleId).OnDelete(DeleteBehavior.Restrict);
@@ -100,6 +107,10 @@ public static class TasksModelBuilderExtensions
             // The recovery sweep's lookup: unfinished items quiet since before a cutoff.
             item.HasIndex(x => new { x.Status, x.LastActivityAtUtc }).HasDatabaseName(StaleItemsIndexName)
                 .HasFilter("status IN ('Pending', 'Running', 'Retrying')");
+
+            // One unfinished item per exclusive key and record. Statuses are stored as their names.
+            item.HasIndex(x => new { x.ExclusiveKey, x.TargetId }).IsUnique().HasDatabaseName(ExclusiveItemIndexName)
+                .HasFilter("exclusive_key IS NOT NULL AND status IN ('Pending', 'Running', 'Retrying')");
 
             // A record's recent runs (the schedules section): the items over a target, each naming its run.
             item.HasIndex(x => new { x.TargetId, x.RunId });

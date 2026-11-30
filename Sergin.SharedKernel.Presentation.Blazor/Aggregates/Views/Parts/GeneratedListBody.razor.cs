@@ -456,8 +456,8 @@ public sealed partial class GeneratedListBody<TItem> : IGeneratedListBody
         }
         else
         {
-            ActivityPanel.NotifyStarted(
-                Snackbar, Localizer, Localizer.Text(ShellTexts.CommandActions.TaskStartedMany, new { Count = Formatter.Number(items.Count) }));
+            GeneratedTaskStarts.Notify(
+                ActivityPanel, Snackbar, Localizer, Formatter, items.Count, GeneratedTaskStarts.SkippedOf(result));
         }
 
         await ChangedAsync();

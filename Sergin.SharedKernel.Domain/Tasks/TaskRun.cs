@@ -53,6 +53,12 @@ public sealed class TaskRun
     /// <summary>The items cancelled before they ran; counted with the others when the run completes.</summary>
     public int Cancelled { get; private set; }
 
+    /// <summary>
+    /// The items never sent because their record was busy; counted with the others when the run completes. Not named
+    /// Skipped: <see cref="Skipped(TaskRunDefinition, DateTime)"/> makes a run that was skipped as a whole.
+    /// </summary>
+    public int SkippedCount { get; private set; }
+
     /// <summary>When someone asked to cancel the run; null while nobody has. Stamped once, by the store, under the run's lock.</summary>
     public DateTime? CancelRequestedAtUtc { get; private set; }
 
@@ -80,8 +86,9 @@ public sealed class TaskRun
         return run;
     }
 
-    public void Complete(int succeeded, int failed, int cancelled, DateTime at)
+    public void Complete(int succeeded, int failed, int cancelled, DateTime at, int skipped = 0)
     {
+        ArgumentOutOfRangeException.ThrowIfNegative(skipped);
         ArgumentOutOfRangeException.ThrowIfNegative(succeeded);
         ArgumentOutOfRangeException.ThrowIfNegative(failed);
         ArgumentOutOfRangeException.ThrowIfNegative(cancelled);
@@ -90,6 +97,7 @@ public sealed class TaskRun
         Succeeded = succeeded;
         Failed = failed;
         Cancelled = cancelled;
+        SkippedCount = skipped;
         CompletedAtUtc = at;
     }
 

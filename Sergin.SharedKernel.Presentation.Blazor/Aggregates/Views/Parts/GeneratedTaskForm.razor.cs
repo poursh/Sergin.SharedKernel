@@ -118,7 +118,8 @@ public sealed partial class GeneratedTaskForm
             return;
         }
 
-        GeneratedTaskStarts.Notify(ActivityPanel, Snackbar, Localizer, Formatter, Targets.Count);
+        GeneratedTaskStarts.Notify(
+            ActivityPanel, Snackbar, Localizer, Formatter, Targets.Count, GeneratedTaskStarts.SkippedOf(result));
         await OnStarted.InvokeAsync();
     }
 }
@@ -126,12 +127,31 @@ public sealed partial class GeneratedTaskForm
 /// <summary>What every task start says once its run started.</summary>
 internal static class GeneratedTaskStarts
 {
-    /// <summary>The started snackbar, naming the count when the run is over more than one record.</summary>
-    public static void Notify(ActivityPanelState activity, ISnackbar snackbar, IStringLocalizer localizer, ICultureFormatter formatter, int targets) =>
-        activity.NotifyStarted(
-            snackbar,
-            localizer,
-            targets > 1
+    /// <summary>
+    /// The started snackbar, naming the count when the run is over more than one record, and how many of the
+    /// <paramref name="targets"/> were skipped as busy when any were.
+    /// </summary>
+    public static void Notify(
+        ActivityPanelState activity, ISnackbar snackbar, IStringLocalizer localizer, ICultureFormatter formatter, int targets, int skipped)
+    {
+        string message;
+
+        if (skipped > 0)
+        {
+            message = localizer.Text(
+                ShellTexts.CommandActions.TaskStartedSkipped,
+                new { Started = formatter.Number(targets - skipped), Skipped = formatter.Number(skipped) });
+        }
+        else
+        {
+            message = targets > 1
                 ? localizer.Text(ShellTexts.CommandActions.TaskStartedMany, new { Count = formatter.Number(targets) })
-                : localizer.Text(ShellTexts.CommandActions.TaskStarted));
+                : localizer.Text(ShellTexts.CommandActions.TaskStarted);
+        }
+
+        activity.NotifyStarted(snackbar, localizer, message);
+    }
+
+    /// <summary>The records a successful start skipped as busy.</summary>
+    public static int SkippedOf(ViewSendResult result) => result.Value is TaskRunStartedResponse started ? started.Skipped : 0;
 }

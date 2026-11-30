@@ -106,10 +106,11 @@ internal static class TaskRunRows
     }
 
     /// <summary>
-    /// A finished run's counts, under its outcome: how many records succeeded and failed, and how many were cancelled
-    /// when any were. No status word, since the outcome above already says it.
+    /// A finished run's counts, under its outcome: how many records succeeded and failed, and how many were cancelled or
+    /// skipped when any were. No status word, since the outcome above already says it.
     /// </summary>
-    public static string Summary(IStringLocalizer localizer, ICultureFormatter formatter, int succeeded, int total, int failed, int cancelled)
+    public static string Summary(
+        IStringLocalizer localizer, ICultureFormatter formatter, int succeeded, int total, int failed, int cancelled, int skipped)
     {
         ArgumentNullException.ThrowIfNull(localizer);
         ArgumentNullException.ThrowIfNull(formatter);
@@ -120,9 +121,18 @@ internal static class TaskRunRows
             Total = formatter.Number(total),
             Failed = formatter.Number(failed),
             Cancelled = formatter.Number(cancelled),
+            Skipped = formatter.Number(skipped),
         };
 
-        return localizer.Text(cancelled > 0 ? TaskUiTexts.RunList.SummaryWithCancelled : TaskUiTexts.RunList.Summary, values);
+        TextDefinition text = (cancelled > 0, skipped > 0) switch
+        {
+            (true, true) => TaskUiTexts.RunList.SummaryWithCancelledAndSkipped,
+            (true, false) => TaskUiTexts.RunList.SummaryWithCancelled,
+            (false, true) => TaskUiTexts.RunList.SummaryWithSkipped,
+            _ => TaskUiTexts.RunList.Summary,
+        };
+
+        return localizer.Text(text, values);
     }
 
     /// <summary>

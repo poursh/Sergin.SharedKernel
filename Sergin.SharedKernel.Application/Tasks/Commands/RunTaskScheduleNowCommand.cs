@@ -63,11 +63,11 @@ internal sealed class RunTaskScheduleNowCommandHandler(
 
         if (!await store.HasUnfinishedRunAsync(task.Id, cancellationToken))
         {
-            ErrorOr<Guid> started = await starter.StartAsync(store, start, cancellationToken);
+            ErrorOr<StartedRun> started = await starter.StartAsync(store, start, cancellationToken);
 
             if (!started.IsError)
             {
-                return new TaskScheduleRunStartedResponse(started.Value);
+                return new TaskScheduleRunStartedResponse(started.Value.RunId);
             }
 
             switch (started.FirstError.Code)

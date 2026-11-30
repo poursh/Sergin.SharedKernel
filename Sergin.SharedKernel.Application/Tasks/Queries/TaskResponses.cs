@@ -46,7 +46,8 @@ public sealed record TaskRunListItem(
     int Unfinished,
     int? Progress,
     bool Cancelable = true,
-    Guid? ScopeId = null);
+    Guid? ScopeId = null,
+    int Skipped = 0);
 
 /// <summary>
 /// One row of a module's run list. <see cref="Outcome"/> is the shown status, by the one rule (<see cref="RunOutcomes"/>);
@@ -74,7 +75,8 @@ public sealed record TaskRunsListItem(
     string? TargetLabel,
     int? Progress,
     bool Cancelable,
-    Guid? ScopeId);
+    Guid? ScopeId,
+    int Skipped = 0);
 
 /// <summary>
 /// One item of a run; <see cref="Progress"/> is its command's last reported percent, null until it reports, and

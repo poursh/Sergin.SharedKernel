@@ -275,6 +275,12 @@ public sealed class CommandConfigurationRegistry
                 + $"{Describe(TaskSettings.MaxMaxDuration)}.");
         }
 
+        // A collection task has no record to hold: it already runs once at a time in a scope.
+        if (declared.IsOnePerRecord && CommandTypes.TargetOf(requestType)?.Kind == CommandTargetKind.Collection)
+        {
+            throw new InvalidOperationException(who + "with OnePerRecord(), which only a task on one record takes.");
+        }
+
         return defaults with
         {
             Name = declared.DeclaredName ?? defaults.Name,
@@ -282,6 +288,7 @@ public sealed class CommandConfigurationRegistry
             MaxDuration = declared.DeclaredMaxDuration,
             Cancelable = !declared.IsNotCancelable,
             Schedulable = declared.IsSchedulable,
+            OnePerRecord = declared.IsOnePerRecord,
         };
     }
 

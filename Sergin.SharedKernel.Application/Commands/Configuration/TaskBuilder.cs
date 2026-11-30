@@ -23,6 +23,8 @@ public sealed class TaskBuilder
 
     internal string? DeclaredName { get; private set; }
 
+    internal bool IsOnePerRecord { get; private set; }
+
     /// <summary>
     /// The longest silence allowed: from the item's start to its first progress report, and between two reports.
     /// Defaults to <see cref="TaskSettings.DefaultInactivityTimeout"/>.
@@ -51,6 +53,16 @@ public sealed class TaskBuilder
     public TaskBuilder Schedulable()
     {
         IsSchedulable = true;
+        return this;
+    }
+
+    /// <summary>
+    /// One record takes one unfinished run of this task at a time: a start over a busy record skips it, and a start over
+    /// busy records only is refused. For a task on one record; host start refuses it on a collection task.
+    /// </summary>
+    public TaskBuilder OnePerRecord()
+    {
+        IsOnePerRecord = true;
         return this;
     }
 
