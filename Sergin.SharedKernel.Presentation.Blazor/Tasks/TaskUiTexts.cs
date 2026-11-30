@@ -11,7 +11,10 @@ public static class TaskUiTexts
 {
     private static readonly TextCategory category = TaskTexts.Category;
 
-    public static TextDefinition Title { get; } = category.Text("Title", "Scheduled tasks");
+    public static TextDefinition Title { get; } = category.Text("Title", "Tasks");
+
+    /// <summary>The heading of the section's first part, the schedules list; <see cref="RecentRuns"/> heads the second.</summary>
+    public static TextDefinition ScheduledTasks { get; } = category.Text("ScheduledTasks", "Scheduled tasks");
 
     public static TextDefinition ViewSchedules { get; } = category.Text("ViewSchedules", "View schedules ({Count})");
 

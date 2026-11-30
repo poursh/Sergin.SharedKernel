@@ -1,10 +1,11 @@
-@* A record's schedules (or a collection task's in one scope), embedded: the shared entity-list section frame (title, count, outline), then the table. It renders
-   its rows on the first pass, not after it, because the list is short and unpaged, so the prerender already shows it.
+@* A record's tasks (or a collection task's in one scope), embedded: the shared entity-list section frame (title "Tasks", outline, no count), then two parts,
+   the scheduled tasks table and the recent runs table. It renders its rows on the first pass, not after it, because the list is short and unpaged, so the prerender already shows it.
    The row commands sit in a span that stops the click, so using one does not also open the runs. *@
 @if (visible)
 {
     <div id="@ElementId">
-    <SerginEntityListView TitleText="TaskUiTexts.Title" Count="shownTasks.Count" Problem="problem">
+    <SerginEntityListView TitleText="TaskUiTexts.Title" Problem="problem">
+        <MudText Typo="Typo.subtitle1" Class="mb-1 sergin-scheduled-tasks-heading">@Localizer.Text(TaskUiTexts.ScheduledTasks)</MudText>
         @if (CommandName is not null)
         {
             <MudChip T="string" Size="Size.Small" OnClose="ClearFilterAsync" Class="mb-2 sergin-scheduled-filter">
@@ -62,7 +63,7 @@
             </NoRecordsContent>
         </MudTable>
 
-        <MudText Typo="Typo.subtitle1" Class="mt-4 mb-1">@Localizer.Text(TaskUiTexts.RecentRuns)</MudText>
+        <MudText Typo="Typo.subtitle1" Class="mt-4 mb-1 sergin-recent-runs-heading">@Localizer.Text(TaskUiTexts.RecentRuns)</MudText>
         @if (recentRuns.Count == 0)
         {
             <MudText Typo="Typo.body2">@Localizer.Text(TaskUiTexts.RecentRunsEmpty)</MudText>
