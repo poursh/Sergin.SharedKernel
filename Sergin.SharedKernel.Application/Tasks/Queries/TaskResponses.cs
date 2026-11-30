@@ -25,8 +25,10 @@ public sealed record TaskScheduleResponse(
     IReadOnlyCollection<TaskScheduleTarget> Targets);
 
 /// <summary>
-/// One run; <see cref="CommandName"/> is the task's stable name, as stored. <see cref="ScopeId"/> is the
-/// run's scope for a collection task's run, whose one item has no target to name it by; null otherwise.
+/// One run; <see cref="CommandName"/> is the task's stable name, as stored. <see cref="Outcome"/> is the shown status,
+/// by the one rule (<see cref="RunOutcomes"/>), and <see cref="Progress"/> a one-item run's last reported percent, null
+/// for a run over several or one that has not reported. <see cref="ScopeId"/> is the run's scope for a collection task's
+/// run, whose one item has no target to name it by; null otherwise.
 /// </summary>
 public sealed record TaskRunListItem(
     Guid Id,
@@ -40,6 +42,9 @@ public sealed record TaskRunListItem(
     int Succeeded,
     int Failed,
     int Cancelled,
+    RunOutcome Outcome,
+    int Unfinished,
+    int? Progress,
     bool Cancelable = true,
     Guid? ScopeId = null);
 

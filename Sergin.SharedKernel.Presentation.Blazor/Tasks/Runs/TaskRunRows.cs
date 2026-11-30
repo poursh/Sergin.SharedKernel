@@ -109,21 +109,20 @@ internal static class TaskRunRows
     /// A finished run's counts, under its outcome: how many records succeeded and failed, and how many were cancelled
     /// when any were. No status word, since the outcome above already says it.
     /// </summary>
-    public static string Summary(IStringLocalizer localizer, ICultureFormatter formatter, TaskRunsListItem run)
+    public static string Summary(IStringLocalizer localizer, ICultureFormatter formatter, int succeeded, int total, int failed, int cancelled)
     {
         ArgumentNullException.ThrowIfNull(localizer);
         ArgumentNullException.ThrowIfNull(formatter);
-        ArgumentNullException.ThrowIfNull(run);
 
         var values = new
         {
-            Succeeded = formatter.Number(run.Succeeded),
-            Total = formatter.Number(run.Total),
-            Failed = formatter.Number(run.Failed),
-            Cancelled = formatter.Number(run.Cancelled),
+            Succeeded = formatter.Number(succeeded),
+            Total = formatter.Number(total),
+            Failed = formatter.Number(failed),
+            Cancelled = formatter.Number(cancelled),
         };
 
-        return localizer.Text(run.Cancelled > 0 ? TaskUiTexts.RunList.SummaryWithCancelled : TaskUiTexts.RunList.Summary, values);
+        return localizer.Text(cancelled > 0 ? TaskUiTexts.RunList.SummaryWithCancelled : TaskUiTexts.RunList.Summary, values);
     }
 
     /// <summary>

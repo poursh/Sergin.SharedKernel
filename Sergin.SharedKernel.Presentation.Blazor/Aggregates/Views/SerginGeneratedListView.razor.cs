@@ -31,7 +31,7 @@ namespace Sergin.SharedKernel.Presentation.Blazor.Aggregates.Views;
 /// <para>
 /// A task over the collection (<c>ITaskCommand&lt;TRoot&gt;</c>) is a header action after the create command: a click starts
 /// it as one run with no record in the current scope (a second start while that run is going is refused, and the refusal,
-/// which names the task and the scope, is shown as it comes). Its action carries a spinner while the activity indicator
+/// which names the task and the scope, is shown as it comes). Its action carries a spinner while the app bar panel
 /// lists its run in the current scope as unfinished, and stays clickable. A <c>Schedulable()</c> one is a split button
 /// holding Schedule… and Schedules (its schedules in this scope, in <see cref="SerginTaskSchedulesDialog"/>) for a user who
 /// may manage scheduled tasks. One with arguments asks for them in its edit mode: Dialog, the action opening
@@ -99,7 +99,7 @@ public sealed partial class SerginGeneratedListView<TRoot> : IDisposable
         ? [GeneratedViewSupport.ListStep(Model, Catalog) ?? new SerginBreadcrumb(Model.Title)]
         : [.. ParentSteps(), new SerginBreadcrumb(Model.Title)];
 
-    // Re-read on every render, so a collection task's spinner follows the activity indicator's rows. Internal, not private:
+    // Re-read on every render, so a collection task's spinner follows the app bar panel's rows. Internal, not private:
     // the task placement tests read the actions the bar is given.
     internal IReadOnlyList<SerginPageAction> Actions => [.. CreateAction(), .. CollectionTaskActions()];
 

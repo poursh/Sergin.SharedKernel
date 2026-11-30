@@ -10,25 +10,30 @@ using Sergin.SharedKernel.Application.Tasks.Activity;
 using Sergin.SharedKernel.Application.Tasks.Commands;
 using Sergin.SharedKernel.Application.Securities.Users;
 using Sergin.SharedKernel.Application.Times;
+using Sergin.SharedKernel.Modules;
 using Sergin.SharedKernel.Presentation.Blazor.Dispatching;
 using Sergin.SharedKernel.Presentation.Blazor.Errors;
 using Sergin.SharedKernel.Presentation.Blazor.Modules;
 using Sergin.SharedKernel.Presentation.Blazor.Scopes;
+using Sergin.SharedKernel.Presentation.Blazor.Tasks;
 using Sergin.SharedKernel.Presentation.Blazor.TimeZones;
 using Sergin.SharedKernel.Presentation.Localizations;
 
-namespace Sergin.SharedKernel.Presentation.Blazor.Tasks;
+namespace Sergin.SharedKernel.Presentation.Blazor.Layout;
 
 /// <summary>
-/// The app bar's activity indicator (an Activity button opening a modal): the signed-in user's own background runs from every module, running or finished in
-/// the last 24 hours. It loads after the first interactive render, then reloads whenever <see cref="IRunNotifier"/> says
+/// The app bar panel (an icon button opening a modal): the signed-in user's own background runs from every module, running
+/// or finished in the last 24 hours, and the sections modules add (<see cref="SerginUiModuleCatalog.AppBarPanelSections"/>).
+/// Each section's watcher is always rendered and reports through its <see cref="SerginAppBarPanelSectionContext"/>; its body
+/// and actions render only while the modal is open. With no section the panel is the activity indicator it replaced:
+/// Running, then Finished with Clear. The activity half loads after the first interactive render, then reloads whenever <see cref="IRunNotifier"/> says
 /// one of the user's runs changed (at most once a second: a change inside that second schedules one trailing reload), and
 /// every 5 seconds while a run is unfinished (a run executed by another process publishes nothing here). A running row can
 /// be cancelled from here. Every applied load is handed to <see cref="ActivityPanelState"/>, and a finished run is
 /// announced once per circuit, however often it leaves the read and comes back. It never breaks the shell: an anonymous
 /// viewer and a failed load render nothing.
 /// </summary>
-public sealed partial class SerginActivityIndicator : IDisposable
+public sealed partial class SerginAppBarPanel : IDisposable
 {
     private const string ClearedKeyPrefix = "sergin.activity.cleared.";
 
@@ -46,6 +51,7 @@ public sealed partial class SerginActivityIndicator : IDisposable
     };
 
     private readonly HashSet<TaskRunRef> announced = [];
+    private IReadOnlyList<SerginAppBarPanelSectionContext> sections = [];
     private IReadOnlyList<ActivityRow> rows = [];
     private Func<string, TextDefinition?>? moduleCaption;
     private TimeZoneInfo timeZone = TimeZoneInfo.Utc;
@@ -54,7 +60,7 @@ public sealed partial class SerginActivityIndicator : IDisposable
     private PeriodicTimer? poller;
     private bool loaded;
     private bool started;
-    private bool open;
+    private MudDialog? dialog;
     private volatile bool disposed;
     private bool reloading;
     private bool reloadPending;
@@ -114,9 +120,9 @@ public sealed partial class SerginActivityIndicator : IDisposable
     private IUiErrorPresenter ErrorPresenter { get; set; } = default!;
 
     [Inject]
-    private ILogger<SerginActivityIndicator> Logger { get; set; } = default!;
+    private ILogger<SerginAppBarPanel> Logger { get; set; } = default!;
 
-    /// <summary>Whether the indicator hears the user's run changes (from the first load until disposal).</summary>
+    /// <summary>Whether the panel hears the user's run changes (from the first load until disposal).</summary>
     internal bool IsSubscribed => subscription is not null;
 
     /// <summary>Whether the fallback poll runs (while a listed run is unfinished, never after disposal).</summary>
@@ -125,14 +131,44 @@ public sealed partial class SerginActivityIndicator : IDisposable
     /// <summary>Whether no read is out and no notifier-driven reload is waiting for its interval.</summary>
     internal bool IsIdle => !reloading && !notifiedReloadScheduled;
 
+    /// <summary>Whether the modal is open.</summary>
+    internal bool IsOpen { get; private set; }
+
+    /// <summary>
+    /// The modal's body as the dialog renders it (empty while closed, and before the button first shows). An inline dialog
+    /// shows itself only after a browser render, so this lets an in-process render see the same markup.
+    /// </summary>
+    internal RenderFragment? ModalContent => dialog?.DialogContent;
+
+    /// <summary>The modal's action row as the dialog renders it (empty while closed).</summary>
+    internal RenderFragment? ModalActions => dialog?.DialogActions;
+
     // The shape every anonymous context has: ClaimsPrincipalUserContext.Anonymous and the API's stub alike carry no id.
     private bool IsAnonymous => User.Id.Value == Guid.Empty;
 
-    private bool Visible => loaded && !IsAnonymous;
+    // The button shows once the activity read succeeded or a section reported; never for an anonymous viewer.
+    private bool Visible => !IsAnonymous && (loaded || sections.Any(section => section.HasReported && !section.IsHidden));
+
+    private bool NoSection => sections.Count == 0;
+
+    private IReadOnlyList<SerginAppBarPanelSectionContext> VisibleSections => [.. sections.Where(section => !section.IsHidden)];
+
+    // The dot means one thing: a section has something for the user. Running runs show their own dot.
+    private bool Attention => sections.Any(section => !section.IsHidden && section.Attention);
+
+    // The first section that is not hidden gives the button its icon and the modal its title; with none, the activity ones.
+    private SerginAppBarPanelSection? LeadSection => sections.FirstOrDefault(section => !section.IsHidden)?.Section;
+
+    private string ButtonIcon => LeadSection?.Icon ?? Icons.Material.Outlined.WorkHistory;
+
+    private TextDefinition TitleText => LeadSection?.Heading ?? TaskUiTexts.Activity.Heading;
+
+    // A section that shows the user's finished runs itself takes Finished and Clear's place.
+    private bool ShowsFinished => NoSection || !Modules.RecordsFinishedRuns;
+
+    private bool ClearShown => ShowsFinished && Finished.Count > 0;
 
     private int RunningCount => rows.Count(row => row.IsRunning);
-
-    private string RunningCountText => Formatter.Number(RunningCount);
 
     private IReadOnlyList<ActivityRow> Running => [.. rows.Where(row => row.IsRunning)];
 
@@ -140,23 +176,65 @@ public sealed partial class SerginActivityIndicator : IDisposable
     private IReadOnlyList<ActivityRow> Finished =>
         [.. rows.Where(row => !row.IsRunning && (clearedAtUtc is not { } cleared || row.CompletedAtUtc is not { } done || done > cleared))];
 
-    private IReadOnlyList<(TextDefinition Heading, IReadOnlyList<ActivityRow> Rows)> Sections
+    /// <summary>
+    /// The modal's blocks, top to bottom: Running (always with no section; with sections only while a run is unfinished, or
+    /// when nothing else would show), each visible section's body, then Finished while finished rows remain. With no
+    /// section every block has its heading, as the indicator had; with sections only when two or more blocks show.
+    /// </summary>
+    private IReadOnlyList<PanelBlock> Blocks
     {
         get
         {
-            IReadOnlyList<ActivityRow> finished = Finished;
+            IReadOnlyList<SerginAppBarPanelSectionContext> visible = VisibleSections;
+            IReadOnlyList<ActivityRow> finished = ShowsFinished ? Finished : [];
+            List<PanelBlock> blocks = [];
 
-            return finished.Count == 0
-                ? [(TaskUiTexts.Activity.Running, Running)]
-                : [(TaskUiTexts.Activity.Running, Running), (TaskUiTexts.Activity.Finished, finished)];
+            if (NoSection || RunningCount > 0 || visible.Count == 0 && finished.Count == 0)
+            {
+                blocks.Add(new PanelBlock(TaskUiTexts.Activity.Running, Running, Section: null));
+            }
+
+            blocks.AddRange(visible.Select(section => new PanelBlock(section.Section.Heading, [], section)));
+
+            if (finished.Count > 0)
+            {
+                blocks.Add(new PanelBlock(TaskUiTexts.Activity.Finished, finished, Section: null));
+            }
+
+            bool showHeadings = NoSection || blocks.Count >= 2;
+
+            return [.. blocks.Select(block => block with { ShowHeading = showHeadings })];
         }
     }
 
-    private string OpenLabel => Localizer.Text(TaskUiTexts.Activity.OpenLabel, new { Count = Formatter.Number(RunningCount) });
+    /// <summary>
+    /// The button's label and tooltip: the running count (with no section, or while a run is unfinished), then each visible
+    /// section's reported part, joined with "; ". With nothing to name, the panel's title.
+    /// </summary>
+    private string OpenLabel
+    {
+        get
+        {
+            List<string> parts = [];
+
+            if (NoSection || RunningCount > 0)
+            {
+                parts.Add(Localizer.Text(TaskUiTexts.Activity.OpenLabel, new { Count = Formatter.Number(RunningCount) }));
+            }
+
+            parts.AddRange(sections.Where(section => !section.IsHidden && section.Label is not null).Select(section => section.Label!));
+
+            return parts.Count == 0 ? Localizer.Text(TitleText) : string.Join("; ", parts);
+        }
+    }
 
     private string ClearedKey => ClearedKeyPrefix + User.Id.Value.ToString("D", CultureInfo.InvariantCulture);
 
-    protected override void OnInitialized() => Panel.OpenRequested += OnOpenRequestedAsync;
+    protected override void OnInitialized()
+    {
+        sections = [.. Modules.AppBarPanelSections.Select(section => new SerginAppBarPanelSectionContext(section, () => IsOpen, OnSectionChangedAsync, CloseAsync))];
+        Panel.OpenRequested += OnOpenRequestedAsync;
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -194,7 +272,7 @@ public sealed partial class SerginActivityIndicator : IDisposable
         }
         catch (Exception exception)
         {
-            // Called from OnAfterRenderAsync: anything escaping here would fault the circuit, so it hides the indicator.
+            // Called from OnAfterRenderAsync: anything escaping here would fault the circuit, so it hides the activity.
             LogStartFailed(Logger, exception);
 
             if (!disposed)
@@ -341,11 +419,12 @@ public sealed partial class SerginActivityIndicator : IDisposable
         StopPolling();
     }
 
-    // A failed load hides the indicator rather than showing an error in the app bar; it was logged.
+    // A failed load hides the activity (the Running block and the running dot) rather than showing an error in the app bar; it
+    // was logged. The panel stays only while a section has reported, and the modal closes with it otherwise.
     private void Fail()
     {
         loaded = false;
-        open = false;
+        IsOpen = IsOpen && Visible;
         rows = [];
         Panel.SetRows(rows);
         StopPolling();
@@ -431,22 +510,58 @@ public sealed partial class SerginActivityIndicator : IDisposable
             ? Task.CompletedTask
             : InvokeAsync(async () =>
             {
-                open = true;
+                IsOpen = true;
                 await ReloadAsync();
                 StateHasChanged();
             });
 
-    private async Task ToggleAsync()
+    /// <summary>Opens the modal (reloading the activity) or closes it, as the button does.</summary>
+    internal async Task ToggleAsync()
     {
-        open = !open;
+        IsOpen = !IsOpen;
 
-        if (open)
+        if (IsOpen)
         {
             await ReloadAsync();
         }
     }
 
-    private void Close() => open = false;
+    private void Close() => IsOpen = false;
+
+    // A section's close, from its body: it may come from outside a render, so it re-renders the panel itself.
+    private Task CloseAsync() =>
+        disposed
+            ? Task.CompletedTask
+            : InvokeAsync(() =>
+            {
+                IsOpen = false;
+                StateHasChanged();
+            });
+
+    // A section reported or hid: the button's dot and label, and the open modal's blocks, follow. A watcher may report
+    // from its own background read, so the re-render goes through InvokeAsync.
+    private async Task OnSectionChangedAsync()
+    {
+        if (disposed)
+        {
+            return;
+        }
+
+        try
+        {
+            await InvokeAsync(() =>
+            {
+                // A hide that takes the panel away closes the modal too, as a failed activity read does, so the next
+                // report does not reopen it unasked.
+                IsOpen = IsOpen && Visible;
+                StateHasChanged();
+            });
+        }
+        catch (ObjectDisposedException)
+        {
+            // The circuit's renderer went away between the check and the call: nobody is left to show the report.
+        }
+    }
 
     // A finished row is announced when the previous read had it running, or did not have it at all and it started after
     // the first successful load (a run fast enough to start and finish between two reads); never one already known, and
@@ -511,7 +626,7 @@ public sealed partial class SerginActivityIndicator : IDisposable
         });
     }
 
-    // The fallback poll: a timer owned by the indicator, on only while a listed run is unfinished, gone with it.
+    // The fallback poll: a timer owned by the panel, on only while a listed run is unfinished, gone with it.
     private void UpdatePolling()
     {
         if (!disposed && rows.Any(row => row.IsRunning))
@@ -647,21 +762,25 @@ public sealed partial class SerginActivityIndicator : IDisposable
             _ => Color.Error,
         };
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "The activity indicator could not load the user's runs ({Code}: {Description}); it is hidden.")]
+    // One block of the modal: a row list (Running, Finished) or a section's body.
+    private sealed record PanelBlock(
+        TextDefinition Heading, IReadOnlyList<ActivityRow> Rows, SerginAppBarPanelSectionContext? Section, bool ShowHeading = false);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The app bar panel could not load the user's runs ({Code}: {Description}); the activity is hidden.")]
     private static partial void LogLoadRefused(ILogger logger, string code, string description);
 
-    [LoggerMessage(Level = LogLevel.Error, Message = "The activity indicator failed to load the user's runs; it is hidden.")]
+    [LoggerMessage(Level = LogLevel.Error, Message = "The app bar panel failed to load the user's runs; the activity is hidden.")]
     private static partial void LogLoadThrew(ILogger logger, Exception exception);
 
-    [LoggerMessage(Level = LogLevel.Error, Message = "The activity indicator failed to start; it is hidden.")]
+    [LoggerMessage(Level = LogLevel.Error, Message = "The app bar panel failed to start; the activity is hidden.")]
     private static partial void LogStartFailed(ILogger logger, Exception exception);
 
-    [LoggerMessage(Level = LogLevel.Error, Message = "The activity indicator's reload after a run change failed.")]
+    [LoggerMessage(Level = LogLevel.Error, Message = "The app bar panel's reload after a run change failed.")]
     private static partial void LogTrailingReloadFailed(ILogger logger, Exception exception);
 
-    [LoggerMessage(Level = LogLevel.Error, Message = "The activity indicator could not send a run's cancel.")]
+    [LoggerMessage(Level = LogLevel.Error, Message = "The app bar panel could not send a run's cancel.")]
     private static partial void LogCancelFailed(ILogger logger, Exception exception);
 
-    [LoggerMessage(Level = LogLevel.Error, Message = "The activity indicator's poll failed; it stopped polling.")]
+    [LoggerMessage(Level = LogLevel.Error, Message = "The app bar panel's poll failed; it stopped polling.")]
     private static partial void LogPollFailed(ILogger logger, Exception exception);
 }

@@ -478,8 +478,6 @@ public sealed partial class SerginTaskRunsView : IAsyncDisposable
 
     private string? RecordHref(TaskRunsListItem run) => ActivityRows.RecordHref(run.CommandName, run.Total, run.TargetId, Catalog, Views);
 
-    private string SummaryText(TaskRunsListItem run) => TaskRunRows.Summary(Localizer, Formatter, run);
-
     private string Chip(FieldText field, string value) =>
         Localizer.Text(ShellTexts.Lists.FilterChip, new { Field = Localizer.Text(field.Label), Value = value });
 

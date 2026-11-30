@@ -138,8 +138,6 @@ public static class TaskUiTexts
 
         public static TextDefinition Status { get; } = runs.Text("Status", "Status");
 
-        public static TextDefinition Summary { get; } = runs.Text("Summary", "{Status}: {Succeeded} of {Total} succeeded, {Failed} failed");
-
         public static TextDefinition LastOutcome { get; } = runs.Text("LastOutcome", "{Status}, {When}");
 
         public static TextDefinition LastOutcomeWithFailures { get; } = runs.Text("LastOutcomeWithFailures", "{Status}, {When}: {Failed} failed");
@@ -182,13 +180,9 @@ public static class TaskUiTexts
 
         /// <summary>A running item's status with the percent its command last reported.</summary>
         public static TextDefinition ItemProgress { get; } = runs.Text("ItemProgress", "{Status} · {Percent}%");
-
-        /// <summary>A run's summary when some of its items were cancelled.</summary>
-        public static TextDefinition SummaryWithCancelled { get; } = runs.Text(
-            "SummaryWithCancelled", "{Status}: {Succeeded} of {Total} succeeded, {Failed} failed, {Cancelled} cancelled");
     }
 
-    /// <summary>The app bar's activity indicator: the user's running and recently finished background runs.</summary>
+    /// <summary>The app bar panel's activity part: the user's running and recently finished background runs.</summary>
     public static class Activity
     {
         private static readonly TextCategory activity = category.Child("Activity");

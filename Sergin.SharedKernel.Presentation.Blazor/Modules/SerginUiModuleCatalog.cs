@@ -13,6 +13,13 @@ public sealed class SerginUiModuleCatalog
         Modules = modules;
         AppBarComponents = [.. modules.SelectMany(module => Checked(module, nameof(ISerginWebUiModule.AppBarComponents), module.AppBarComponents))];
         PageBannerComponents = [.. modules.SelectMany(module => Checked(module, nameof(ISerginWebUiModule.PageBannerComponents), module.PageBannerComponents))];
+        AppBarPanelSections =
+        [
+            .. modules
+                .SelectMany(module => CheckedSections(module, module.AppBarPanelSections))
+                .OrderBy(section => section.Order)
+        ];
+        RecordsFinishedRuns = AppBarPanelSections.Any(section => section.RecordsFinishedRuns);
         ShellEntries = shellEntries ?? [];
         RoutableAssemblies = [.. modules.Select(module => module.UiAssembly), typeof(SerginUiModuleCatalog).Assembly];
         NavSections =
@@ -29,10 +36,38 @@ public sealed class SerginUiModuleCatalog
         NavItems = [.. NavSections.SelectMany(section => section.Items)];
     }
 
+    private SerginUiModuleCatalog(SerginUiModuleCatalog source, IReadOnlyList<SerginAppBarPanelSection> sections)
+    {
+        Modules = source.Modules;
+        AppBarComponents = source.AppBarComponents;
+        PageBannerComponents = source.PageBannerComponents;
+        ShellEntries = source.ShellEntries;
+        RoutableAssemblies = source.RoutableAssemblies;
+        NavSections = source.NavSections;
+        NavItems = source.NavItems;
+        AppBarPanelSections = sections;
+        RecordsFinishedRuns = sections.Any(section => section.RecordsFinishedRuns);
+    }
+
     public IReadOnlyCollection<ISerginWebUiModule> Modules { get; }
 
     /// <summary>
-    /// Every module's app bar components, in module order, for the layout to render after the activity indicator.
+    /// Every module's app bar panel sections, stably sorted by <see cref="SerginAppBarPanelSection.Order"/> (ties keep module order).
+    /// </summary>
+    public IReadOnlyList<SerginAppBarPanelSection> AppBarPanelSections { get; }
+
+    /// <summary>
+    /// Whether any section itself shows the user's finished task runs (the inbox does, through the sys.task.* kinds); the panel then drops its Finished block and Clear.
+    /// </summary>
+    public bool RecordsFinishedRuns { get; }
+
+    /// <summary>
+    /// The same catalog with these panel sections instead; a test seam.
+    /// </summary>
+    internal SerginUiModuleCatalog WithAppBarPanelSections(IReadOnlyList<SerginAppBarPanelSection> sections) => new(this, sections);
+
+    /// <summary>
+    /// Every module's app bar components, in module order, for the layout to render after the app bar panel.
     /// </summary>
     public IReadOnlyCollection<Type> AppBarComponents { get; }
 
@@ -94,6 +129,23 @@ public sealed class SerginUiModuleCatalog
         }
 
         return types;
+    }
+
+    private static IEnumerable<SerginAppBarPanelSection> CheckedSections(
+        ISerginWebUiModule module, IReadOnlyCollection<SerginAppBarPanelSection> sections)
+    {
+        string slot = nameof(ISerginWebUiModule.AppBarPanelSections);
+        foreach (SerginAppBarPanelSection section in sections)
+        {
+            _ = Checked(module, $"{slot}.{nameof(SerginAppBarPanelSection.Watcher)}", [section.Watcher]).ToList();
+            _ = Checked(module, $"{slot}.{nameof(SerginAppBarPanelSection.Body)}", [section.Body]).ToList();
+            if (section.Actions is not null)
+            {
+                _ = Checked(module, $"{slot}.{nameof(SerginAppBarPanelSection.Actions)}", [section.Actions]).ToList();
+            }
+        }
+
+        return sections;
     }
 
     private static IEnumerable<SerginNavSubsection> InDrawerOrder(IEnumerable<SerginNavSubsection> subsections)

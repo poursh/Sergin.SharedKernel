@@ -104,7 +104,6 @@ public sealed partial class SerginTaskRunsDialog
 
     private string TriggerText(TaskRunTrigger trigger) => Localizer.Text(TaskUiFormat.TriggerText(trigger));
 
-    private string SummaryText(TaskRunListItem run) => TaskUiFormat.RunSummary(Localizer, Formatter, run);
 
     private string Heading => Localizer.Text(TaskUiTexts.Runs.Heading, new { Command = CommandName });
 

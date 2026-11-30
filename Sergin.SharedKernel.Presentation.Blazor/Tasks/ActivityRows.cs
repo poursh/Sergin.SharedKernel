@@ -9,7 +9,7 @@ using Sergin.SharedKernel.Presentation.Localizations;
 namespace Sergin.SharedKernel.Presentation.Blazor.Tasks;
 
 /// <summary>
-/// One run as the activity indicator shows it: the command's view label (null when no view names it, and
+/// One run as the app bar panel's Running block shows it: the command's view label (null when no view names it, and
 /// <paramref name="CommandName"/> shows instead), the target's stored label or a record count, the target's detail link
 /// for a one-record root target, where the run stands, a one-record run's first error as stored, its target id and
 /// progress (0–100, null until its command reports), the caption of the module the run belongs to (null when no UI
