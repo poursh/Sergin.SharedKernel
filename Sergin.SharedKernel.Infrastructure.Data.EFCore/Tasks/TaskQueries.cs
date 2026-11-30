@@ -607,7 +607,8 @@ internal sealed class TaskQueries(
             row.Unfinished,
             row.Progress,
             CancelableOf(row.CommandName),
-            row.ScopeId);
+            row.ScopeId,
+            row.Skipped);
 
     // Only a schema a module registered reaches the SQL text; the quoting is belt and braces over that match.
     private bool TryQuote(string schema, out string quoted)
