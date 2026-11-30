@@ -164,7 +164,7 @@ internal sealed class EfTaskStore<TContext>(TContext context, string schema, Tas
     /// </summary>
     private async Task RaiseFinishedAsync(TaskRun run, CancellationToken ct)
     {
-        RunOutcome outcome = RunOutcomes.Of(run.Status, 0, run.Succeeded, run.Failed, run.Cancelled);
+        RunOutcome outcome = RunOutcomes.Of(run.Status, 0, run.Succeeded, run.Failed, run.Cancelled, run.SkippedCount);
 
         if (context is not IOutboxDbContext outbox || TaskNotifications.KindFor(run.Trigger, outcome) is not { } kind)
         {

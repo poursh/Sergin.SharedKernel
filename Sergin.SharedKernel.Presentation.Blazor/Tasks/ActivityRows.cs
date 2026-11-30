@@ -36,7 +36,8 @@ internal sealed record ActivityRow(
     TextDefinition? ModuleCaption,
     int Cancelled,
     bool Cancelable = true,
-    Guid? ScopeId = null)
+    Guid? ScopeId = null,
+    int Skipped = 0)
 {
     public bool IsRunning => State == RunOutcome.Running;
 }
@@ -103,7 +104,7 @@ internal static class ActivityRows
     {
         ArgumentNullException.ThrowIfNull(item);
 
-        return RunOutcomes.Of(item.Status, item.Unfinished, item.Succeeded, item.Failed, item.Cancelled);
+        return RunOutcomes.Of(item.Status, item.Unfinished, item.Succeeded, item.Failed, item.Cancelled, item.Skipped);
     }
 
     /// <summary>
@@ -160,7 +161,8 @@ internal static class ActivityRows
             moduleCaption(item.Ref.Schema),
             item.Cancelled,
             item.Cancelable,
-            item.ScopeId);
+            item.ScopeId,
+            item.Skipped);
     }
 
     // A record's stored label; else, for a collection task's run, the scope it runs in (a name is user data, as stored);

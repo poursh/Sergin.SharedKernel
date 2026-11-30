@@ -229,12 +229,14 @@ internal sealed class TaskQueries(
         tieBreaker: "r.id");
 
     // RunOutcomes.Of, clause for clause, answering the RunOutcome member names: Skipped by status; Running while any item
-    // is unfinished; with no failure Cancelled if any item was cancelled, else Succeeded; with failures Failed if none
-    // succeeded, else PartlyFailed. r.unfinished is the reachable runs' count of unfinished items, the activity read's.
+    // is unfinished; with no failure Cancelled if any item was cancelled, else Skipped if nothing succeeded and something
+    // was skipped, else Succeeded; with failures Failed if none succeeded, else PartlyFailed. r.unfinished is the
+    // reachable runs' count of unfinished items, the activity read's.
     private const string OutcomeSql =
         "(CASE WHEN r.status = 'Skipped' THEN 'Skipped' "
         + "WHEN r.unfinished > 0 THEN 'Running' "
-        + "WHEN r.failed = 0 THEN (CASE WHEN r.cancelled > 0 THEN 'Cancelled' ELSE 'Succeeded' END) "
+        + "WHEN r.failed = 0 THEN (CASE WHEN r.cancelled > 0 THEN 'Cancelled' "
+        + "WHEN r.succeeded = 0 AND r.skipped > 0 THEN 'Skipped' ELSE 'Succeeded' END) "
         + "WHEN r.succeeded = 0 THEN 'Failed' "
         + "ELSE 'PartlyFailed' END)";
 
@@ -299,6 +301,7 @@ internal sealed class TaskQueries(
                    r.schedule_id AS ScheduleId, s.cron AS ScheduleCron, s.time_zone_id AS ScheduleTimeZoneId,
                    {{OutcomeSql}} AS Outcome, r.started_at_utc AS StartedAtUtc, r.completed_at_utc AS CompletedAtUtc,
                    r.total AS Total, r.succeeded AS Succeeded, r.failed AS Failed, r.cancelled AS Cancelled,
+                   r.skipped AS Skipped,
                    r.unfinished AS Unfinished, one.target_id AS TargetId, one.target_label AS TargetLabel,
                    one.progress::int AS Progress,
                    CASE WHEN r.target_kind = 'Collection' THEN r.scope_id END AS ScopeId
@@ -351,7 +354,8 @@ internal sealed class TaskQueries(
             row.TargetLabel,
             row.Progress,
             CancelableOf(row.CommandName),
-            row.ScopeId);
+            row.ScopeId,
+            row.Skipped);
 
     public async Task<ErrorOr<IReadOnlyCollection<Guid>>> RunActorsAsync(string schema, CancellationToken ct)
     {
@@ -508,7 +512,7 @@ internal sealed class TaskQueries(
             $$"""
             SELECT r.id AS RunId, r.command_name AS CommandName, r."trigger" AS Trigger, r.status AS Status,
                    r.started_at_utc AS StartedAtUtc, r.completed_at_utc AS CompletedAtUtc, r.total AS Total,
-                   r.succeeded AS Succeeded, r.failed AS Failed, r.cancelled AS Cancelled,
+                   r.succeeded AS Succeeded, r.failed AS Failed, r.cancelled AS Cancelled, r.skipped AS Skipped,
                    (SELECT count(*) FROM {{quoted}}.task_run_items u
                     WHERE u.run_id = r.id AND u.status IN ('Pending', 'Running', 'Retrying'))::int AS Unfinished,
                    one.target_id AS TargetId, one.target_label AS TargetLabel,
@@ -524,6 +528,8 @@ internal sealed class TaskQueries(
                 LIMIT 1) one ON true
             WHERE r.acting_user_id = @UserId AND r."trigger" IN ('Manual', 'ScheduleNow', 'Once') AND r.status <> 'Skipped'
               AND (r.status = 'Running' OR r.completed_at_utc >= @FinishedSince)
+              -- A run whose every record was busy sent nothing, like an overlap loser.
+              AND NOT (r.status = 'Completed' AND r.total > 0 AND r.skipped = r.total)
             ORDER BY r.started_at_utc DESC, r.id DESC
             LIMIT @Take;
             """;
@@ -559,7 +565,8 @@ internal sealed class TaskQueries(
                 row.Cancelled,
                 row.Progress,
                 CancelableOf(row.CommandName),
-                row.ScopeId)),
+                row.ScopeId,
+                row.Skipped)),
         ];
 
         return items.ToErrorOr();
@@ -574,7 +581,7 @@ internal sealed class TaskQueries(
     private static string RunColumns(string quoted) =>
         "r.id AS Id, r.command_name AS CommandName, r.\"trigger\" AS Trigger, r.acting_user_id AS ActingUserId, r.status AS Status, "
         + "r.started_at_utc AS StartedAtUtc, r.completed_at_utc AS CompletedAtUtc, r.total AS Total, "
-        + "r.succeeded AS Succeeded, r.failed AS Failed, r.cancelled AS Cancelled, "
+        + "r.succeeded AS Succeeded, r.failed AS Failed, r.cancelled AS Cancelled, r.skipped AS Skipped, "
         + $"(SELECT count(*) FROM {quoted}.task_run_items u WHERE u.run_id = r.id AND u.status IN ('Pending', 'Running', 'Retrying'))::int AS Unfinished, "
         + $"CASE WHEN r.total = 1 THEN (SELECT i.progress FROM {quoted}.task_run_items i WHERE i.run_id = r.id ORDER BY i.id LIMIT 1) END::int AS Progress, "
         + "CASE WHEN r.target_kind = 'Collection' THEN r.scope_id END AS ScopeId";
@@ -595,7 +602,8 @@ internal sealed class TaskQueries(
             row.Succeeded,
             row.Failed,
             row.Cancelled,
-            RunOutcomes.Of(Enum.Parse<TaskRunStatus>(row.Status), row.Unfinished, row.Succeeded, row.Failed, row.Cancelled),
+            RunOutcomes.Of(
+                Enum.Parse<TaskRunStatus>(row.Status), row.Unfinished, row.Succeeded, row.Failed, row.Cancelled, row.Skipped),
             row.Unfinished,
             row.Progress,
             CancelableOf(row.CommandName),
@@ -681,6 +689,8 @@ internal sealed class TaskQueries(
 
         public int Cancelled { get; set; }
 
+        public int Skipped { get; set; }
+
         public int Unfinished { get; set; }
 
         public int? Progress { get; set; }
@@ -717,6 +727,8 @@ internal sealed class TaskQueries(
         public int Failed { get; set; }
 
         public int Cancelled { get; set; }
+
+        public int Skipped { get; set; }
 
         public int Unfinished { get; set; }
 
@@ -779,6 +791,8 @@ internal sealed class TaskQueries(
         public string? FirstErrorDescription { get; set; }
 
         public int Cancelled { get; set; }
+
+        public int Skipped { get; set; }
 
         public int? Progress { get; set; }
 
