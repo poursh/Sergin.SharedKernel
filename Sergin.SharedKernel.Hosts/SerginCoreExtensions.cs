@@ -124,6 +124,13 @@ public static class SerginCoreExtensions
                 options.RegisterServicesFromAssembly(remoteModule.ContractsAssembly);
             }
 
+            // A host composing no modules at all (a bare worker) would still leave AddMediatR with nothing
+            // to scan; this assembly holds the pipeline behaviors, so scanning it is harmless.
+            if (localModules.Count == 0 && remoteModules.Count == 0)
+            {
+                options.RegisterServicesFromAssembly(typeof(SerginCoreExtensions).Assembly);
+            }
+
             options.AddOpenBehavior(typeof(TaskCommandGuardBehavior<,>));
             options.AddOpenBehavior(typeof(PermissionCheckPipelineBehavior<,>));
             options.AddOpenBehavior(typeof(ExpectedVersionPipelineBehavior<,>));
