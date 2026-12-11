@@ -6,8 +6,8 @@ namespace Sergin.SharedKernel.Domain;
 /// <summary>
 /// A string key made of dot-separated kebab-case segments, e.g. <c>permission.dm.devices.read</c>. The base holds
 /// the rules every such key shares: PascalCase input is converted to kebab case and lowercased
-/// (<c>PlatformAll</c> becomes <c>platform-all</c>), and every segment is lowercase letters, with single hyphens
-/// between words. A derived key adds its own rules through <see cref="SerginStringKeyRules"/>: its first segment,
+/// (<c>PlatformAll</c> becomes <c>platform-all</c>, and a capital after a digit starts a word too: <c>Fid2Standard</c> becomes <c>fid2-standard</c>), and every segment is lowercase letters and digits, starting
+/// with a letter, with single hyphens between words (<c>fid2</c> and <c>read-2x</c> pass; <c>2fid</c> does not). A derived key adds its own rules through <see cref="SerginStringKeyRules"/>: its first segment,
 /// how many segments it needs, and its maximum length.
 /// </summary>
 /// <remarks>
@@ -16,7 +16,7 @@ namespace Sergin.SharedKernel.Domain;
 public abstract partial record SerginStringKey : IValueObject<string>
 {
     public const char Separator = '.';
-    public const string SegmentPattern = "[a-z]+(-[a-z]+)*";
+    public const string SegmentPattern = "[a-z][a-z0-9]*(-[a-z0-9]+)*";
     public const string Format = $@"^{SegmentPattern}(\.{SegmentPattern})*$";
 
     protected SerginStringKey(string value)
@@ -114,7 +114,7 @@ public abstract partial record SerginStringKey : IValueObject<string>
         }
     }
 
-    [GeneratedRegex("([a-z])([A-Z])")]
+    [GeneratedRegex("([a-z0-9])([A-Z])")]
     private static partial Regex WordBoundary();
 }
 
