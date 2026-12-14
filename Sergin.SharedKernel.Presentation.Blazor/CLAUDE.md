@@ -135,7 +135,7 @@ Only what the types cannot imply:
 
 ### Guard
 
-`AggregateViewGuard` refuses many mistakes at start, each naming the configuration. `AggregateViewGuardTests` in the host is the full list; do not rely on memory. Common ones: a route no page declares; a command of another root; a transition with no label; a child route missing an id; a field override on an unknown property; a confirm on a command that is never asked; a Page-mode task with no `PageRoute`; a `BelongsTo` beside `ListUnder`.
+`AggregateViewGuard` refuses many mistakes at start, each naming the configuration. `AggregateViewGuardTests` in the host is the full list; do not rely on memory. Common ones: a route no page declares; a command of another root; a transition with no label; a child route missing an id; a field override on an unknown property; a confirm on a command that is never asked; a Page-mode task with no `PageRoute`; a hidden task with no label (the task pages name its runs by it, else by the root's singular); a `BelongsTo` beside `ListUnder`.
 
 **Hazard**: the registry reads every typed record in Contracts assemblies. A test-only request naming a real root (Device, Manufacturer…) can fail the real host's start. Give test types test-only roots.
 
