@@ -470,6 +470,15 @@ internal sealed class AggregateViewModelJoin(
                     + $"Command<{request.Name}>().Label(...), or Hidden() it.");
             }
 
+            // A hidden task still names its runs on the task pages. Without a label it would fall back to the root's
+            // singular, so every hidden task of the root would show by the same name.
+            if (label is null && task)
+            {
+                throw Refuse(
+                    $"{request.FullName} is a hidden {role} command with no label. The task pages name its runs by it. "
+                    + $"Declare one with Command<{request.Name}>().Hidden().Label(...).");
+            }
+
             yield return new CommandView(
                 request,
                 role,
