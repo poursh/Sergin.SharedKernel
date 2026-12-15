@@ -58,7 +58,7 @@ else
     <div class="sergin-tree-page" style="@WidthStyle">
         @if (hidden)
         {
-            <aside class="sergin-tree-rail border border-solid mud-border-lines-default rounded" aria-label="@TitleShown">
+            <MudPaper Outlined="true" role="complementary" Class="sergin-tree-rail" aria-label="@TitleShown">
                 <MudTooltip Text="@Localizer.Text(ShellTexts.Trees.ShowTree)">
                     <MudIconButton Icon="@Icons.Material.Filled.MenuOpen" Size="Size.Small" OnClick="ToggleHiddenAsync" aria-label="@Localizer.Text(ShellTexts.Trees.ShowTree)" />
                 </MudTooltip>
@@ -69,10 +69,10 @@ else
                 <MudTooltip Text="@Localizer.Text(CommonTexts.Refresh)">
                     <MudIconButton Icon="@Icons.Material.Filled.Refresh" Size="Size.Small" OnClick="RefreshAsync" aria-label="@Localizer.Text(CommonTexts.Refresh)" />
                 </MudTooltip>
-            </aside>
+            </MudPaper>
             <div class="sergin-tree-gap"></div>
         }
-        <aside class="@($"sergin-tree-panel border border-solid mud-border-lines-default rounded pa-2 {(hidden ? "d-none" : string.Empty)}")"
+        <MudPaper Outlined="true" role="complementary" Class="@($"sergin-tree-panel pa-2 {(hidden ? "d-none" : string.Empty)}")"
                aria-label="@TitleShown">
             <div class="sergin-tree-static d-flex align-center" style="gap: 2px;">
                 <div class="flex-grow-1" style="min-width: 0;">
@@ -103,7 +103,7 @@ else
             <div class="sergin-tree-groups">
                 @Groups
             </div>
-        </aside>
+        </MudPaper>
         @if (!hidden)
         {
             @if (Resizable)

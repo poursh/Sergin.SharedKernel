@@ -18,11 +18,9 @@
 
     <MudForm @ref="form" Model="Model" Validation="@Validation" @bind-IsValid="isValid"
              SuppressImplicitSubmission="false" onsubmit="@OnFormSubmit">
-        <MudCard>
-            <MudCardContent>
-                @ChildContent
-            </MudCardContent>
-            <MudCardActions>
+        <MudPaper Outlined="true" Class="pa-4">
+            @ChildContent
+            <div class="d-flex align-center gap-2 mt-4">
                 <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled"
                            Color="Color.Primary" Disabled="@(Submitting || !isValid)">@SubmitLabelShown</MudButton>
                 @if (Host.IsPage)
@@ -33,7 +31,7 @@
                 {
                     <MudButton OnClick="CancelAsync">@Localizer.Text(CommonTexts.Cancel)</MudButton>
                 }
-            </MudCardActions>
-        </MudCard>
+            </div>
+        </MudPaper>
     </MudForm>
 }

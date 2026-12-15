@@ -28,7 +28,7 @@
 }
 else
 {
-    <section class="sergin-view sergin-entity-list-section border border-solid mud-border-lines-default rounded pa-3 mb-3" aria-label="@TitleShown">
+    <MudPaper Outlined="true" role="region" Class="sergin-view sergin-entity-list-section pa-3 mb-3" aria-label="@TitleShown">
         <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="mb-2">
             <MudText Typo="Typo.h6">@TitleShown@(Count is { } count ? $" · {Formatter.Number(count)}" : string.Empty)</MudText>
             <MudSpacer />
@@ -47,5 +47,5 @@ else
                 </SerginViewBody>
             }
         </div>
-    </section>
+    </MudPaper>
 }

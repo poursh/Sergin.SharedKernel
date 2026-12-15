@@ -1,7 +1,7 @@
 @* The parts both of SerginView's shapes hold: the overview, the actions bar, then the body under the embedded host. *@
 @if (Overview is not null)
 {
-    <section class="sergin-overview border border-solid mud-border-lines-default rounded pa-4 mb-4" aria-label="@Localizer.Text(ShellTexts.Pages.Overview)">
+    <MudPaper Outlined="true" role="region" Class="sergin-overview pa-4 mb-4" aria-label="@Localizer.Text(ShellTexts.Pages.Overview)">
         <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
             <MudText Typo="Typo.overline">@Localizer.Text(ShellTexts.Pages.Overview)</MudText>
             @if (collapsed && OverviewSummary is not null)
@@ -18,7 +18,7 @@
         {
             @Overview
         }
-    </section>
+    </MudPaper>
 }
 
 <SerginActionBar Actions="Actions" Class="@ActionsClass" />
