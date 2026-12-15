@@ -24,7 +24,7 @@ internal enum ViewLinkPlacement
 /// its dialog when the view gave an edit handler (a detail view does, a list row does not), as a move command opens its parent
 /// picker when the view gave a move handler; each is disabled while it runs. Commands are offered in
 /// the model's order, a hidden one not at all (the actions bar puts the danger ones at the far end); each carries its
-/// first required permission, which the bar hides it for. A command of an <c>IReverseOf</c> pair is offered only for a record
+/// first required permission, which the bar hides it for. An update is a trailing action: the bar puts it beside the delete. A command of an <c>IReverseOf</c> pair is offered only for a record
 /// its <c>AppliesWhen</c> accepts. A transition declared with <c>Confirm(...)</c> asks first and is sent only when the user
 /// agrees. A list row offers no delete that asks for values (<see cref="CommandView.ConfirmFields"/>). The view's declared
 /// links are Secondary actions that carry no permission. On a detail bar, a self-parented root's create command links to a
@@ -114,7 +114,7 @@ internal sealed class GeneratedCommandActions(
 
             SerginPageAction? action = command.Role switch
             {
-                CommandRole.Update when model.Routes.Edit is { } edit => Action(command, menuItemsOf, busy) with { Href = edit(id) },
+                CommandRole.Update when model.Routes.Edit is { } edit => Action(command, menuItemsOf, busy) with { Href = edit(id), Trailing = true },
                 CommandRole.Task when command.PageRoute is { } page => Action(command, menuItemsOf, busy) with { Href = page(id) },
                 CommandRole.Task when !row && command is { EditMode: SerginEditMode.Inline, TaskFields.Count: > 0 } => null,
                 CommandRole.Transition or CommandRole.Task => Action(command, menuItemsOf, busy) with

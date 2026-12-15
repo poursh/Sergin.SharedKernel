@@ -1,13 +1,17 @@
 @* The actions bar an aggregate page and an entity list section share: primary and secondary actions first, a
-   spacer, danger actions at the far end. Renders nothing while no action is visible. *@
+   spacer, then the trailing actions and the danger ones at the far end, both as text buttons. Renders nothing while no action is visible. *@
 @if (visibleActions.Count > 0)
 {
     <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="@($"sergin-actions {Class}")" Wrap="Wrap.Wrap">
-        @foreach (SerginPageAction action in visibleActions.Where(action => action.Kind != SerginActionKind.Danger))
+        @foreach (SerginPageAction action in visibleActions.Where(action => action is { Kind: not SerginActionKind.Danger, Trailing: false }))
         {
             <SerginSplitButton Action="action" Variant="@(action.Kind == SerginActionKind.Primary ? Variant.Filled : Variant.Outlined)" />
         }
         <MudSpacer />
+        @foreach (SerginPageAction action in visibleActions.Where(action => action is { Kind: not SerginActionKind.Danger, Trailing: true }))
+        {
+            <SerginSplitButton Action="action" Variant="Variant.Text" />
+        }
         @foreach (SerginPageAction action in visibleActions.Where(action => action.Kind == SerginActionKind.Danger))
         {
             <MudButton Variant="Variant.Text" Color="Color.Error" StartIcon="@action.Icon" Href="@action.Href"

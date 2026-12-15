@@ -41,6 +41,10 @@ public enum SerginActionKind
 /// Something the action started is still going (a background run on the record): a small spinner shows beside the
 /// label. The action stays clickable; <see cref="Disabled"/> is what stops it.
 /// </param>
+/// <param name="Trailing">
+/// A Primary or Secondary action the bar puts at the far end, just before the Danger ones (a record's edit beside
+/// its delete), drawn as a text button like them in the primary colour.
+/// </param>
 public sealed record SerginPageAction(
     TextDefinition Label,
     string? Icon,
@@ -51,4 +55,5 @@ public sealed record SerginPageAction(
     bool AnyScope = false,
     bool Disabled = false,
     IReadOnlyList<SerginMenuItem>? MenuItems = null,
-    bool Busy = false);
+    bool Busy = false,
+    bool Trailing = false);
