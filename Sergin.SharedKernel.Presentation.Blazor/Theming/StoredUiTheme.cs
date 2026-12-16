@@ -11,4 +11,8 @@ namespace Sergin.SharedKernel.Presentation.Blazor.Theming;
 /// deserializes back to an equal colour written in <c>rgba(...)</c> form.
 /// </param>
 /// <param name="IsDarkMode">Whether the dark palette is the active one.</param>
-public sealed record StoredUiTheme(ThemeManagerTheme Theme, bool IsDarkMode);
+/// <param name="Version">
+/// The <see cref="SerginThemeOptions.Version"/> the theme was saved under. A value stored before versions existed has
+/// none and counts as another version.
+/// </param>
+public sealed record StoredUiTheme(ThemeManagerTheme Theme, bool IsDarkMode, string? Version = null);
