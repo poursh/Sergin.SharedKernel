@@ -31,6 +31,8 @@ How modules use it: the host repo's `docs/architecture/blazor-ui.md`.
 ## Shell
 
 - `SerginMainLayout`: app bar (title from `Sergin:ApplicationName`, scope picker, app bar panel, language switcher, user, sign-out POST form), drawer, banner slot, breadcrumb outlet, body. Its `<PageTitle>` is only a fallback: each page's own title wins.
+- **Theme**: the host sets it with `services.Configure<SerginThemeOptions>(...)`: a `CreateTheme` factory (one theme per circuit, because the Development theme manager edits it in place), a `Version`, the app bar and drawer elevations. No configuration keeps MudBlazor's theme.
+  - The browser stores the theme with its version (`sergin.ui.theme`). A stored theme of another version is dropped on load and only its light/dark choice is kept, so a new default reaches every user. Bump `Version` when the theme changes.
 - `SerginNavMenu`: home entry plus one collapsible group per distinct `SerginNavGroup` (value equality), ordered by `Order` then title.
   - Captions per module show only when two or more modules in a group have visible entries.
   - The current page's group opens on navigation; a group the user opened stays open; an empty group is not rendered.

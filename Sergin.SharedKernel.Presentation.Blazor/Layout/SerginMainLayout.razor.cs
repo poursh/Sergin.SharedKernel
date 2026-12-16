@@ -21,15 +21,10 @@ public sealed partial class SerginMainLayout
 
     /// <summary>
     /// Backs both the <c>MudThemeProvider</c> and the theme manager drawer, so the shell renders the
-    /// same theme the tool edits. The elevations are seeded with the shell's own previous hard-coded
-    /// values rather than left at <see cref="ThemeManagerTheme"/>'s defaults, so adding the tool
-    /// changed nothing about how the shell looks on first render.
+    /// same theme the tool edits. Seeded from the host's <see cref="SerginThemeOptions"/> when the layout
+    /// initializes; a stored theme of the same version replaces it after the first render.
     /// </summary>
-    private ThemeManagerTheme themeManagerTheme = new()
-    {
-        AppBarElevation = 1,
-        DrawerElevation = 1,
-    };
+    private ThemeManagerTheme themeManagerTheme = new();
 
     [Inject]
     private SerginUiModuleCatalog Catalog { get; set; } = default!;
@@ -48,6 +43,9 @@ public sealed partial class SerginMainLayout
 
     [Inject]
     private IUiThemeStore ThemeStore { get; set; } = default!;
+
+    [Inject]
+    private IOptions<SerginThemeOptions> ThemeOptions { get; set; } = default!;
 
     [Inject]
     private IUserContext UserContext { get; set; } = default!;
@@ -92,6 +90,8 @@ public sealed partial class SerginMainLayout
     /// </summary>
     protected override async Task OnInitializedAsync()
     {
+        themeManagerTheme = CreateDefaultTheme();
+
         await ScopeSession.InitializeAsync();
 
         scopeReady = true;
@@ -127,7 +127,12 @@ public sealed partial class SerginMainLayout
             return;
         }
 
-        themeManagerTheme = stored.Theme;
+        // A theme saved under another version is an old default: the host's current one wins, the mode stays.
+        if (stored.Version == ThemeOptions.Value.Version)
+        {
+            themeManagerTheme = stored.Theme;
+        }
+
         isDarkMode = stored.IsDarkMode;
 
         StateHasChanged();
@@ -158,5 +163,19 @@ public sealed partial class SerginMainLayout
         await PersistAsync();
     }
 
-    private ValueTask PersistAsync() => ThemeStore.SaveAsync(new StoredUiTheme(themeManagerTheme, isDarkMode));
+    private ValueTask PersistAsync() => ThemeStore.SaveAsync(new StoredUiTheme(themeManagerTheme, isDarkMode, ThemeOptions.Value.Version));
+
+    private ThemeManagerTheme CreateDefaultTheme()
+    {
+        SerginThemeOptions options = ThemeOptions.Value;
+
+        return new ThemeManagerTheme
+        {
+            Theme = options.CreateTheme(),
+            AppBarElevation = options.AppBarElevation,
+            DrawerElevation = options.DrawerElevation,
+            FontFamily = options.FontFamily,
+            DefaultBorderRadius = options.DefaultBorderRadius,
+        };
+    }
 }
