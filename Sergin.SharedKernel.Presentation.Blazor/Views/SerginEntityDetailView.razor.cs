@@ -55,4 +55,8 @@ public sealed partial class SerginEntityDetailView
     /// <summary>The record's labelled fields: <c>SerginDetailField</c>s.</summary>
     [Parameter]
     public RenderFragment? Fields { get; set; }
+
+    /// <summary>What follows the fields: the entity's parts, such as the panels other modules add.</summary>
+    [Parameter]
+    public RenderFragment? Entities { get; set; }
 }

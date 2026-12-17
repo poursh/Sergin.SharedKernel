@@ -76,6 +76,9 @@ public sealed partial class SerginGeneratedChildDetailView<TRoot, TChild>
 
     private AggregateViewContext Context => new(record, version, ReloadAsync, [RootId, Id], null);
 
+    // Internal, not private: the generation test reads it, as a panel reads Context.Generation.
+    internal int Generation { get; private set; }
+
     private string DisplayText => GeneratedViewSupport.DisplayOf(record, titleField, Id);
 
     // The list step, then the root (linked by the route's RootId, so it is a link before the load and beside the
@@ -144,8 +147,11 @@ public sealed partial class SerginGeneratedChildDetailView<TRoot, TChild>
         record = loaded.Value;
     }
 
-    private async Task ReloadAsync()
+    // The header's Reload and the context's reload: a new generation, so a panel that keeps its own rows reads them again.
+    // Internal for the generation test.
+    internal async Task ReloadAsync()
     {
+        Generation++;
         await LoadAsync();
         await InvokeAsync(StateHasChanged);
     }
@@ -232,6 +238,7 @@ public sealed partial class SerginGeneratedChildDetailView<TRoot, TChild>
             Snackbar.Add(Localizer.Text(succeeded, PlaceholderArguments()), Severity.Success);
         }
 
+        Generation++;
         await LoadAsync();
     }
 
