@@ -33,6 +33,9 @@ public abstract class AggregateViewBuilder : ViewDeclarationBuilder
 
     /// <summary>The links to other pages the configuration declared, in order.</summary>
     internal List<ViewLinkView> Links { get; } = [];
+
+    /// <summary>The key other modules' <see cref="IDetailPanelConfiguration"/> add panels to this detail view by; null for none.</summary>
+    internal string? DeclaredPanelKey { get; private protected set; }
 }
 
 /// <summary>What a view configuration declares for <typeparamref name="TRoot"/>.</summary>
@@ -197,6 +200,14 @@ public sealed class AggregateViewBuilder<TRoot> : AggregateViewBuilder
     public AggregateViewBuilder<TRoot> DetailOverviewCollapsed()
     {
         DetailOverviewIsCollapsed = true;
+        return this;
+    }
+
+    /// <summary>Names this root's detail view so other modules can add panels to it with <see cref="IDetailPanelConfiguration"/>; unique across views.</summary>
+    public AggregateViewBuilder<TRoot> PanelKey(string key)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+        DeclaredPanelKey = key;
         return this;
     }
 

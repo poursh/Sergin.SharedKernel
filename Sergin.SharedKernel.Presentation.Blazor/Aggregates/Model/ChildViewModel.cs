@@ -37,6 +37,7 @@ namespace Sergin.SharedKernel.Presentation.Blazor.Aggregates.Model;
 /// it gets the root's <see cref="AggregateViewContext"/> as <c>Context</c>. Such a child has no list, GetOne, add or edit
 /// request and no commands in its model. Null for a generated child.
 /// </param>
+/// <param name="PanelKey">The key other modules add detail panels by, from <c>PanelKey(...)</c>; null for none.</param>
 public sealed record ChildViewModel(
     Type Child,
     TextDefinition Singular,
@@ -63,4 +64,5 @@ public sealed record ChildViewModel(
     CommandView? EditCommand,
     IReadOnlyList<CommandView> Commands,
     Type? ListBodyType = null,
-    Type? Section = null);
+    Type? Section = null,
+    string? PanelKey = null);

@@ -407,6 +407,53 @@ public static class AggregateViewGuard
         }
     }
 
+    /// <summary>A panel key names one detail view: no two views declare the same key, and every panel's key is declared by a view.</summary>
+    internal static void EnsurePanelKeys(IReadOnlyDictionary<Type, AggregateViewModel> models, IReadOnlyCollection<DetailPanelView> panels)
+    {
+        var owners = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+
+        foreach (AggregateViewModel model in models.Values.OrderBy(model => model.Root.FullName, StringComparer.Ordinal))
+        {
+            if (model.PanelKey is { } key)
+            {
+                Owners(owners, key).Add($"{model.Root.FullName} ({model.Configuration.FullName})");
+            }
+
+            foreach (ChildViewModel child in model.Children.Where(child => child.PanelKey is not null))
+            {
+                Owners(owners, child.PanelKey!).Add($"{model.Root.Name}'s child {child.Child.FullName} ({model.Configuration.FullName})");
+            }
+        }
+
+        string[] duplicates = [.. owners.Where(pair => pair.Value.Count > 1).Select(pair => $"\"{pair.Key}\" ({string.Join(", ", pair.Value)})")];
+
+        if (duplicates.Length > 0)
+        {
+            throw new InvalidOperationException(
+                $"More than one view declares the same PanelKey: {string.Join("; ", duplicates)}. A panel key names exactly one detail view.");
+        }
+
+        DetailPanelView? missing = panels.FirstOrDefault(panel => !owners.ContainsKey(panel.Key));
+
+        if (missing is not null)
+        {
+            throw new InvalidOperationException(
+                $"Detail panel configuration {missing.Configuration.FullName} adds {missing.Component.Name} to panel key \"{missing.Key}\", "
+                + "which no view declares. Declare it with PanelKey(\"" + missing.Key + "\") on the target root or child view.");
+        }
+    }
+
+    private static List<string> Owners(Dictionary<string, List<string>> owners, string key)
+    {
+        if (!owners.TryGetValue(key, out List<string>? list))
+        {
+            list = [];
+            owners[key] = list;
+        }
+
+        return list;
+    }
+
     private static void EnsureCommandsOfRoot(DeclaredView view, IReadOnlyCollection<CommandView> commands)
     {
         Type root = view.Builder.Root;
