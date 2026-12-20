@@ -407,7 +407,10 @@ public static class AggregateViewGuard
         }
     }
 
-    /// <summary>A panel key names one detail view: no two views declare the same key, and every panel's key is declared by a view.</summary>
+    /// <summary>
+    /// A panel key names one detail view: no two views declare the same key, every panel's key is declared by a view, and no
+    /// component is added twice under one key.
+    /// </summary>
     internal static void EnsurePanelKeys(IReadOnlyDictionary<Type, AggregateViewModel> models, IReadOnlyCollection<DetailPanelView> panels)
     {
         var owners = new Dictionary<string, List<string>>(StringComparer.Ordinal);
@@ -431,6 +434,21 @@ public static class AggregateViewGuard
         {
             throw new InvalidOperationException(
                 $"More than one view declares the same PanelKey: {string.Join("; ", duplicates)}. A panel key names exactly one detail view.");
+        }
+
+        string[] twice =
+        [
+            .. panels
+                .GroupBy(panel => (panel.Key, panel.Component))
+                .Where(group => group.Count() > 1)
+                .Select(group => $"{group.Key.Component.Name} under \"{group.Key.Key}\" ({string.Join(", ", group.Select(panel => panel.Configuration.FullName).Distinct(StringComparer.Ordinal))})"),
+        ];
+
+        if (twice.Length > 0)
+        {
+            throw new InvalidOperationException(
+                $"A detail panel is added more than once under one panel key: {string.Join("; ", twice)}. "
+                + "A component appears once under a key: the page keeps each panel by its component and the record.");
         }
 
         DetailPanelView? missing = panels.FirstOrDefault(panel => !owners.ContainsKey(panel.Key));

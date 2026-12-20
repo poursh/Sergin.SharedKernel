@@ -65,11 +65,12 @@ public sealed class AggregateViewRegistry
 
         List<DeclaredView> declared = [];
         List<DetailPanelView> declaredPanels = [];
-        HashSet<Type> seen = [];
+        HashSet<Type> seenViews = [];
+        HashSet<Type> seenPanels = [];
 
         foreach (AggregateViewSource source in sources)
         {
-            foreach (Type configurationType in source.ConfigurationTypes.Where(seen.Add))
+            foreach (Type configurationType in source.ConfigurationTypes.Where(seenViews.Add))
             {
                 foreach (Type closedInterface in configurationType.GetInterfaces().Where(AggregateViewSource.IsClosedConfigurationInterface))
                 {
@@ -77,7 +78,7 @@ public sealed class AggregateViewRegistry
                 }
             }
 
-            foreach (Type panelConfigurationType in source.PanelConfigurationTypes.Where(seen.Add))
+            foreach (Type panelConfigurationType in source.PanelConfigurationTypes.Where(seenPanels.Add))
             {
                 declaredPanels.AddRange(RunPanels(panelConfigurationType));
             }

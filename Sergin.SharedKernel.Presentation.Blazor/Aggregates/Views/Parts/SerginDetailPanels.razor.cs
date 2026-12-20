@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 
 namespace Sergin.SharedKernel.Presentation.Blazor.Aggregates.Views.Parts;
 
@@ -11,6 +12,8 @@ public sealed partial class SerginDetailPanels
 {
     private IReadOnlyList<Type> components = [];
     private Dictionary<string, object?> parameters = [];
+    private readonly Dictionary<Type, ErrorBoundary?> boundaries = [];
+    private int? generation;
 
     /// <summary>The view's panel key; null for a view that declares none.</summary>
     [Parameter]
@@ -30,5 +33,17 @@ public sealed partial class SerginDetailPanels
     {
         components = [.. Views.PanelsFor(Key).Select(panel => panel.Component)];
         parameters = new Dictionary<string, object?>(StringComparer.Ordinal) { [nameof(Context)] = Context };
+
+        // A boundary keeps showing its error line until told to recover, so a header Reload (a new generation) would leave a
+        // panel that failed once failed. Recovering gives it a fresh try; one that still throws shows the line again.
+        if (generation is { } previous && previous != Context.Generation)
+        {
+            foreach (ErrorBoundary? boundary in boundaries.Values)
+            {
+                boundary?.Recover();
+            }
+        }
+
+        generation = Context.Generation;
     }
 }
