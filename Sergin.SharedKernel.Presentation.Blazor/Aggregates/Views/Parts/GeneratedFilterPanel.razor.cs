@@ -22,13 +22,25 @@ public sealed partial class GeneratedFilterPanel
 
     private Task OnValueChangedAsync(string id, Guid? value) => State.SetValueAsync(id, value);
 
+    private void OnTextChanged(string id, string? value) => State.SetText(id, value);
+
     private RenderFragment ConfiguredFilter(ListFilterView filter) => builder =>
     {
         string id = filter.Field.Id;
 
         builder.OpenComponent(0, filter.Component!);
-        builder.AddAttribute(1, "Value", State.ValueOf(id));
-        builder.AddAttribute(2, "ValueChanged", EventCallback.Factory.Create<Guid?>(this, value => OnValueChangedAsync(id, value)));
+
+        if (filter.Field.Kind == ListFieldKind.Text)
+        {
+            builder.AddAttribute(1, "Value", State.TextOf(id));
+            builder.AddAttribute(2, "ValueChanged", EventCallback.Factory.Create<string?>(this, value => OnTextChanged(id, value)));
+        }
+        else
+        {
+            builder.AddAttribute(1, "Value", State.ValueOf(id));
+            builder.AddAttribute(2, "ValueChanged", EventCallback.Factory.Create<Guid?>(this, value => OnValueChangedAsync(id, value)));
+        }
+
         builder.AddComponentReferenceCapture(3, component => State.Capture(id, component));
         builder.CloseComponent();
     };

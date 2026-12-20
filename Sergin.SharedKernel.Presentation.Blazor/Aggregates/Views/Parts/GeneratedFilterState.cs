@@ -29,7 +29,8 @@ public sealed record GeneratedFilterServices(
 /// </summary>
 /// <remarks>
 /// The fields come from the list query's <see cref="ListFieldSet"/>, in its order: an <c>Identifier</c> field with
-/// <c>equals</c> through the model's <see cref="ListFilterView"/>, an <c>Instant</c> field with <c>between</c> as whole
+/// <c>equals</c> through the model's <see cref="ListFilterView"/> (a <c>Text</c> field with <c>equals</c> and a configured
+/// component too, its value kept as text), an <c>Instant</c> field with <c>between</c> as whole
 /// days in the viewer's zone. A child picker stays disabled until its root's picker has a value, and loses its value
 /// when the root changes.
 /// </remarks>
@@ -37,6 +38,7 @@ public sealed class GeneratedFilterState
 {
     private readonly GeneratedFilterServices services;
     private readonly Dictionary<string, Guid?> values = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string?> texts = new(StringComparer.Ordinal);
     private readonly Dictionary<string, IReadOnlyList<PickerOption>> options = new(StringComparer.Ordinal);
     private readonly Dictionary<string, DateRange?> ranges = new(StringComparer.Ordinal);
     private readonly Dictionary<string, object> components = new(StringComparer.Ordinal);
@@ -57,6 +59,11 @@ public sealed class GeneratedFilterState
     public bool IsEmpty => Entries.Count == 0;
 
     public Guid? ValueOf(string id) => values.GetValueOrDefault(id);
+
+    public string? TextOf(string id) => texts.GetValueOrDefault(id);
+
+    /// <summary>Sets a Text filter's value; an empty one clears it.</summary>
+    public void SetText(string id, string? value) => texts[id] = string.IsNullOrEmpty(value) ? null : value;
 
     public IReadOnlyList<PickerOption> OptionsOf(string id) => options.GetValueOrDefault(id) ?? [];
 
@@ -110,6 +117,7 @@ public sealed class GeneratedFilterState
     public void Clear(string id)
     {
         values.Remove(id);
+        texts.Remove(id);
         ranges.Remove(id);
 
         foreach (ListFilterView child in ChildrenOf(id))
@@ -136,7 +144,15 @@ public sealed class GeneratedFilterState
         {
             string id = entry.Field.Id;
 
-            if (entry.Identifier is { } identifier)
+            if (entry.Field.Kind == ListFieldKind.Text)
+            {
+                if (TextOf(id) is { } text)
+                {
+                    string label = (components.GetValueOrDefault(id) as IListTextFilterLabel)?.LabelOf(text) ?? text;
+                    filters.Add(new(id, FilteringType.equals, text, Chip(entry, label)));
+                }
+            }
+            else if (entry.Identifier is { } identifier)
             {
                 if (ValueOf(id) is { } value)
                 {
@@ -171,7 +187,7 @@ public sealed class GeneratedFilterState
                 continue;
             }
 
-            if (field.Kind == ListFieldKind.Identifier && field.FilterModes.Contains(FilteringType.equals)
+            if (field.Kind is ListFieldKind.Identifier or ListFieldKind.Text && field.FilterModes.Contains(FilteringType.equals)
                 && model.ListFilters.FirstOrDefault(filter => filter.Field.Id == field.Id) is { } identifier)
             {
                 yield return new GeneratedFilterEntry(field, label, identifier);
@@ -183,7 +199,8 @@ public sealed class GeneratedFilterState
         }
     }
 
-    private IEnumerable<ListFilterView> Identifiers() => Entries.Select(entry => entry.Identifier).OfType<ListFilterView>();
+    private IEnumerable<ListFilterView> Identifiers() =>
+        Entries.Where(entry => entry.Field.Kind == ListFieldKind.Identifier).Select(entry => entry.Identifier).OfType<ListFilterView>();
 
     private IEnumerable<ListFilterView> ChildrenOf(string id) => Identifiers().Where(filter => filter.ParentFilterId == id);
 

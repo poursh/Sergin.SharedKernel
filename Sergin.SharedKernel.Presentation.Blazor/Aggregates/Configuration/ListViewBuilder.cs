@@ -51,6 +51,9 @@ public sealed class ListViewBuilder<TItem> : FieldSetBuilder<TItem>, IListFilter
     /// <summary>
     /// Replaces the generated picker of the <c>Identifier</c> filter <paramref name="listFieldId"/> with
     /// <paramref name="component"/>, which takes <c>[Parameter] Guid? Value</c> and <c>EventCallback&lt;Guid?&gt; ValueChanged</c>.
+    /// Also offers a <c>Text</c> field that declares the <c>equals</c> filter mode: the component then takes
+    /// <c>[Parameter] string? Value</c> and <c>EventCallback&lt;string?&gt; ValueChanged</c>, and the applied value is sent as
+    /// text with <c>equals</c>. A <c>Text</c> field has no generated picker, so it is filtered only when a component is declared.
     /// </summary>
     public ListViewBuilder<TItem> Filter(string listFieldId, Type component)
     {

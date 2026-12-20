@@ -835,9 +835,10 @@ internal sealed class AggregateViewModelJoin(
     {
         IReadOnlyDictionary<string, Type> components = declared?.FilterComponents ?? new Dictionary<string, Type>();
 
-        if (components.Keys.FirstOrDefault(id => set?.Find(id) is not { Kind: ListFieldKind.Identifier }) is { } unknown)
+        if (components.Keys.FirstOrDefault(id => set?.Find(id) is not { } field || !IsConfigurable(field)) is { } unknown)
         {
-            throw Refuse($"Filter(\"{unknown}\", ...) names no Identifier field of {root.Name}'s list field set.");
+            throw Refuse(
+                $"Filter(\"{unknown}\", ...) names no Identifier field, and no Text field with the equals filter mode, of {root.Name}'s list field set.");
         }
 
         if (set is null)
@@ -848,10 +849,16 @@ internal sealed class AggregateViewModelJoin(
         return
         [
             .. set.Fields
-                .Where(field => field.Kind == ListFieldKind.Identifier && field.FilterModes.Count > 0)
+                .Where(field => field.Kind == ListFieldKind.Identifier && field.FilterModes.Count > 0
+                    || field.Kind == ListFieldKind.Text && components.ContainsKey(field.Id))
                 .Select(field => FilterOf(set, field, components.GetValueOrDefault(field.Id))),
         ];
     }
+
+    // A configured component may stand for an Identifier field, or for a Text field filtered with equals (a value the
+    // component picks, sent as text).
+    private static bool IsConfigurable(ListField field) =>
+        field.Kind == ListFieldKind.Identifier || field.Kind == ListFieldKind.Text && field.FilterModes.Contains(FilteringType.equals);
 
     private ListFilterView FilterOf(ListFieldSet set, ListField field, Type? component)
     {
