@@ -16,4 +16,10 @@
             }
         }
     </Fields>
+    <Entities>
+        @if (record is not null)
+        {
+            <SerginDetailPanels Key="@Child.PanelKey" Context="new SerginDetailPanelContext(Id, RootId, Generation)" />
+        }
+    </Entities>
 </SerginEntityDetailView>

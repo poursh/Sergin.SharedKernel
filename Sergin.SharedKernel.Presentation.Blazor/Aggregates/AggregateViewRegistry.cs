@@ -16,10 +16,15 @@ namespace Sergin.SharedKernel.Presentation.Blazor.Aggregates;
 public sealed class AggregateViewRegistry
 {
     private readonly IReadOnlyDictionary<Type, AggregateViewModel> models;
+    private readonly IReadOnlyDictionary<string, IReadOnlyList<DetailPanelView>> panels;
 
-    private AggregateViewRegistry(IReadOnlyDictionary<Type, AggregateViewModel> models) => this.models = models;
+    private AggregateViewRegistry(IReadOnlyDictionary<Type, AggregateViewModel> models, IReadOnlyDictionary<string, IReadOnlyList<DetailPanelView>> panels)
+    {
+        this.models = models;
+        this.panels = panels;
+    }
 
-    public static AggregateViewRegistry Empty { get; } = new(new Dictionary<Type, AggregateViewModel>());
+    public static AggregateViewRegistry Empty { get; } = new(new Dictionary<Type, AggregateViewModel>(), new Dictionary<string, IReadOnlyList<DetailPanelView>>());
 
     /// <summary>Every configured root's model.</summary>
     public IReadOnlyCollection<AggregateViewModel> All => [.. models.Values];
@@ -40,6 +45,13 @@ public sealed class AggregateViewRegistry
         return models.GetValueOrDefault(root);
     }
 
+    /// <summary>
+    /// The panels other modules added to the detail view that declares <paramref name="key"/>, by order then declaration;
+    /// empty for a null or unknown key.
+    /// </summary>
+    public IReadOnlyList<DetailPanelView> PanelsFor(string? key) =>
+        key is not null && panels.TryGetValue(key, out IReadOnlyList<DetailPanelView>? found) ? found : [];
+
     public static AggregateViewRegistry Build(
         IEnumerable<AggregateViewSource> sources,
         CommandConfigurationRegistry commands,
@@ -52,16 +64,23 @@ public sealed class AggregateViewRegistry
         ArgumentNullException.ThrowIfNull(texts);
 
         List<DeclaredView> declared = [];
-        HashSet<Type> seen = [];
+        List<DetailPanelView> declaredPanels = [];
+        HashSet<Type> seenViews = [];
+        HashSet<Type> seenPanels = [];
 
         foreach (AggregateViewSource source in sources)
         {
-            foreach (Type configurationType in source.ConfigurationTypes.Where(seen.Add))
+            foreach (Type configurationType in source.ConfigurationTypes.Where(seenViews.Add))
             {
                 foreach (Type closedInterface in configurationType.GetInterfaces().Where(AggregateViewSource.IsClosedConfigurationInterface))
                 {
                     declared.Add(Run(configurationType, closedInterface, source.Schema));
                 }
+            }
+
+            foreach (Type panelConfigurationType in source.PanelConfigurationTypes.Where(seenPanels.Add))
+            {
+                declaredPanels.AddRange(RunPanels(panelConfigurationType));
             }
         }
 
@@ -74,8 +93,45 @@ public sealed class AggregateViewRegistry
             view => new AggregateViewModelJoin(view, commands, aggregates, texts, targets).Build());
 
         AggregateViewGuard.EnsureParents(models);
+        AggregateViewGuard.EnsurePanelKeys(models, declaredPanels);
 
-        return new AggregateViewRegistry(models);
+        // OrderBy is stable, so equal orders keep their declaration order.
+        IReadOnlyDictionary<string, IReadOnlyList<DetailPanelView>> byKey = declaredPanels
+            .GroupBy(panel => panel.Key)
+            .ToDictionary(group => group.Key, group => (IReadOnlyList<DetailPanelView>)[.. group.OrderBy(panel => panel.Order)]);
+
+        return new AggregateViewRegistry(models, byKey);
+    }
+
+    private static List<DetailPanelView> RunPanels(Type configurationType)
+    {
+        object configuration;
+
+        try
+        {
+            configuration = Activator.CreateInstance(configurationType, nonPublic: true)!;
+        }
+        catch (MissingMethodException exception)
+        {
+            throw new InvalidOperationException(
+                $"Detail panel configuration {configurationType.FullName} must have a parameterless constructor: "
+                + "panel configurations are declarations, created without dependency injection.",
+                exception);
+        }
+
+        var builder = new DetailPanelBuilder();
+
+        try
+        {
+            ((IDetailPanelConfiguration)configuration).Configure(builder);
+        }
+        catch (Exception exception)
+        {
+            throw new InvalidOperationException(
+                $"Detail panel configuration {configurationType.FullName} failed while configuring: {exception.Message}", exception);
+        }
+
+        return [.. builder.Declarations.Select(declaration => new DetailPanelView(declaration.Key, declaration.Component, declaration.Order, configurationType))];
     }
 
     private static DeclaredView Run(Type configurationType, Type closedInterface, string schema)

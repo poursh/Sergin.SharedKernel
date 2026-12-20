@@ -31,7 +31,7 @@ internal sealed class ChildViewModelJoin(AggregateViewModelJoin join, Type? root
 
             return new ChildViewModel(
                 child, singular, declared.SectionTitle ?? singular, ChildViewRoutes.None, null, null, [], null, null, null, null, null,
-                null, [], null, null, null, [], null, null, [], null, null, [], Section: section);
+                null, [], null, null, null, [], null, null, [], null, null, [], Section: section, PanelKey: declared.DeclaredPanelKey);
         }
 
         Type? getOne = join.Single(requests, typeof(IChildGetOneQuery<,,,>));
@@ -80,7 +80,8 @@ internal sealed class ChildViewModelJoin(AggregateViewModelJoin join, Type? root
             editCommand is null ? null : declared.Forms.GetValueOrDefault(editCommand.Request)?.DeclaredTitle,
             editCommand,
             commands,
-            listItem is null ? null : typeof(GeneratedChildListBody<>).MakeGenericType(listItem));
+            listItem is null ? null : typeof(GeneratedChildListBody<>).MakeGenericType(listItem),
+            PanelKey: declared.DeclaredPanelKey);
     }
 
     /// <summary>

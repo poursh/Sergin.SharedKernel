@@ -64,6 +64,10 @@ else if (belongsToModel?.Tree is not null)
         }
         @if (record is not null)
         {
+            <SerginDetailPanels Key="@Model.PanelKey" Context="new SerginDetailPanelContext(Id, null, Generation)" />
+        }
+        @if (record is not null)
+        {
             @SectionsFragment
         }
         @if (Model.HasEntityTask)

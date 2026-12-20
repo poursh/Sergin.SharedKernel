@@ -97,7 +97,8 @@ internal sealed class AggregateViewModelJoin(
             BelongsToOf(getOneResponse),
             createParent,
             ChildCreateOf(create, commandViews),
-            treeView);
+            treeView,
+            builder.DeclaredPanelKey);
     }
 
     // ---- Trees ----

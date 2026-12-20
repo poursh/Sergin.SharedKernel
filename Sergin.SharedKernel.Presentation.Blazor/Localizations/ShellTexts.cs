@@ -118,6 +118,9 @@ public static class ShellTexts
         public static TextDefinition LinkCopied { get; } = category.Text("LinkCopied", "Link copied");
 
         public static TextDefinition CopyRefused { get; } = category.Text("CopyRefused", "The browser did not allow copying the link.");
+
+        /// <summary>The line a detail panel that threw is replaced by, so the rest of the page stays.</summary>
+        public static TextDefinition PanelFailed { get; } = category.Text("PanelFailed", "This part of the page could not be loaded.");
     }
 
     /// <summary>The aggregate and entity lists: search, filters, empty states, selection.</summary>

@@ -25,6 +25,9 @@ public abstract class ChildViewBuilder : ViewDeclarationBuilder
 
     /// <summary>The component that draws the child, from <c>Section&lt;TComponent&gt;()</c>; null for the generated section.</summary>
     internal Type? SectionComponent { get; private protected set; }
+
+    /// <summary>The key other modules' <see cref="IDetailPanelConfiguration"/> add panels to this child's detail view by; null for none.</summary>
+    internal string? DeclaredPanelKey { get; private protected set; }
 }
 
 /// <summary>What a view configuration declares for <typeparamref name="TChild"/>, a child entity of <typeparamref name="TRoot"/>.</summary>
@@ -65,6 +68,14 @@ public sealed class ChildViewBuilder<TRoot, TChild> : ChildViewBuilder
         where TComponent : IComponent
     {
         SectionComponent = typeof(TComponent);
+        return this;
+    }
+
+    /// <summary>Names this child's detail view so other modules can add panels to it with <see cref="IDetailPanelConfiguration"/>; unique across views.</summary>
+    public ChildViewBuilder<TRoot, TChild> PanelKey(string key)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+        DeclaredPanelKey = key;
         return this;
     }
 

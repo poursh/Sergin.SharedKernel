@@ -1,0 +1,14 @@
+@* The panels other modules add under a view's panel key, in order. Each is kept by its component and the record, so another
+   record starts it afresh, and each sits in its own error boundary: a panel that throws is replaced by one line and the
+   page keeps its fields. A reload of the view (a new generation) gives a failed panel another try. *@
+@foreach (Type component in components)
+{
+    <ErrorBoundary @key="@($"{component.FullName}:{Context.RecordId}")" @ref="boundaries[component]">
+        <ChildContent>
+            <DynamicComponent Type="component" Parameters="parameters" />
+        </ChildContent>
+        <ErrorContent>
+            <MudAlert Severity="Severity.Error" Variant="Variant.Text" Dense="true">@Localizer.Text(ShellTexts.Pages.PanelFailed)</MudAlert>
+        </ErrorContent>
+    </ErrorBoundary>
+}
