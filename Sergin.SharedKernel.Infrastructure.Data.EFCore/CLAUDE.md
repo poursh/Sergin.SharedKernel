@@ -7,7 +7,7 @@ EF Core plumbing: the `DbContext` base, the generic repository, the interceptors
 - `SerginDbContext`: every module context derives from it.
   - `protected virtual AggregateFeatureRegistry AggregateFeatures` (default `Empty`). A module overrides it with `AggregateFeatureRegistry.FromAssemblies([<Module>ApplicationConfigurationsAssemblyReference.Assembly])`.
   - **A subclass that overrides `ConfigureConventions` must call `base`.** Otherwise its aggregate features are silently dropped.
-  - `SaveChangesAsync`/`SaveChanges` turn `DbUpdateConcurrencyException` into `ConcurrencyConflictException`.
+  - `SaveChangesAsync`/`SaveChanges` turn `DbUpdateConcurrencyException` into `ConcurrencyConflictException`, and a `DbUpdateException` over a Postgres unique violation (23505) into `UniqueKeyConflictException` with the index's `ConstraintName`.
 - `EfRepository<TRoot, TId>`: `GetAsync` is `FindAsync([id], ct)` (the key alone, never `[id, ct]`); `ExistsAsync` is `AnyAsync(e => e.Id.Equals(id))` (a `SELECT EXISTS`); `Insert`, `Remove`; `protected AnyAsync(predicate)` for `IsTakenAsync`; `protected SetOf<TEntity>()` (a derived class cannot capture its own constructor parameter: CS9107).
 - `AddModuleDbContext<TContext, TIContext, TIUnitOfWork>`: registers the context, schema, per-schema history table and the interceptors. It also registers the outbox and task services when the context opts in, and a `ModuleDbContextRegistration` the startup guard reads.
 - `PostgresDbConnectionFactory` implements `IDbConnectionFactory`.

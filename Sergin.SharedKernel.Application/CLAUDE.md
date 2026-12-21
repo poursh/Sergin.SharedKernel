@@ -49,7 +49,8 @@ In order:
 1. `TaskCommandGuardBehavior`: refuses an `ITaskCommand` sent outside a run item, or a different task inside one (`Tasks.MustRunAsTask`).
 2. `PermissionCheckPipelineBehavior`: checks the configured permissions (below).
 3. `ExpectedVersionPipelineBehavior`: 428 when a required version is missing; turns `ConcurrencyConflictException` into 412.
-4. `ValidationPipelineBehavior`: runs `IValidator<TRequest>` if one exists. Each failure becomes `Error.Validation(PropertyName, ErrorMessage)`.
+4. `UniqueKeyConflictPipelineBehavior`: turns `UniqueKeyConflictException` into `UniqueKeyErrors.Taken` (a Conflict). It wraps validation and the handler, so a task run item fails once with it instead of retrying.
+5. `ValidationPipelineBehavior`: runs `IValidator<TRequest>` if one exists. Each failure becomes `Error.Validation(PropertyName, ErrorMessage)`.
 
 Refusals go through `ErrorOrResponse.From<TResponse>(Error)`.
 
@@ -59,13 +60,16 @@ Refusals go through `ErrorOrResponse.From<TResponse>(Error)`.
 - `VersionedQueryHandler<TQuery, TResponse>`: a GetOne handler overrides `HandleVersioned` and returns `Versioned<T>`. The base publishes `Current`, so no handler can forget.
 - `VersionErrors`: `Required` (428), `Stale` (412), `NotPublished` (Unexpected: a versioned send of a request that published no version). `IsStale(Error)`.
 - `ConcurrencyConflictException` keeps this layer free of EF types. `SerginDbContext` throws it.
+- `UniqueKeyConflictException`: a save hit a unique index (Postgres 23505). `SerginDbContext` throws it with `ConstraintName`. Its message never names the index.
+- `UniqueKeyErrors.Taken`: `Error.Conflict("General.UniqueKeyTaken")`, shown as "Saved meanwhile" (`ErrorTexts.UniqueKeyTaken`). `IsTaken(Error)`.
+- Code that expects one particular duplicate (the task store's overlap guards) catches `UniqueKeyConflictException` and filters on `ConstraintName`. Everything else lets the behavior answer the Conflict.
 
 ## Validation (`Validations/`)
 
 - `MustExistIn(repository, aggregateName)`, `MustExistIn(lookup, aggregateName)` (for a target with no repository), `MustBeUniqueIn(uniqueKeyRepository)`.
 - There is no overload without a declared name: a type name would be English inside a translated sentence.
 - Target the wrapper, not `.Value`, so `Error.Code` is the property name. Guard with `.When(...)` behind the shape rule.
-- Advisory. The foreign key or unique index is the guarantee.
+- Advisory. The foreign key or unique index is the guarantee. A duplicate that slips past ends as `UniqueKeyErrors.Taken`.
 
 ## Authorization (`Securities/Authorization/`)
 
