@@ -2,7 +2,7 @@
 @* The table of a generated list, closed over the list item type: see the code-behind. *@
 <SerginAggregateList @ref="list" TItem="TItem" Load="LoadAsync" Searchable="Searchable" SearchPlaceholderText="Model.ListSearchPlaceholder"
                      FilterPanel="FilterPanel" BuildFilters="BuildFilters" OnFilterRemoved="OnFilterRemoved" OnFiltersReset="OnFiltersReset"
-                     OnFilterPanelOpened="OnFilterPanelOpenedAsync" BulkActions="BulkActions">
+                     OnFilterPanelOpened="OnFilterPanelOpenedAsync" ApplyFiltersAtStart="ApplyFiltersAtStart" BulkActions="BulkActions">
     <HeaderContent>
         @foreach (ListColumn column in columns)
         {

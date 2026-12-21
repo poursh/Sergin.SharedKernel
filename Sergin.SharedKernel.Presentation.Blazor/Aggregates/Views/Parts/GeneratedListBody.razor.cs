@@ -79,6 +79,10 @@ public sealed partial class GeneratedListBody<TItem> : IGeneratedListBody
     [Parameter]
     public Guid? ParentId { get; set; }
 
+    /// <summary>Filters the list opens with, applied once before its first load; null or empty changes nothing.</summary>
+    [Parameter]
+    public IReadOnlyList<InitialListFilter>? InitialFilters { get; set; }
+
     /// <summary>Raised after a command changed records, so the view can refresh what else it shows (the overview).</summary>
     [Parameter]
     public EventCallback OnChanged { get; set; }
@@ -123,6 +127,9 @@ public sealed partial class GeneratedListBody<TItem> : IGeneratedListBody
             builder.CloseComponent();
         };
 
+    // The filters a link opened the list with go out with its first load, as chips; any other list starts with none.
+    private bool ApplyFiltersAtStart => InitialFilters is { Count: > 0 };
+
     private Func<IReadOnlyList<SerginAppliedFilter>>? BuildFilters => filters.IsEmpty ? null : filters.Build;
 
     /// <summary>
@@ -162,6 +169,7 @@ public sealed partial class GeneratedListBody<TItem> : IGeneratedListBody
 
         commands = new GeneratedCommandActions(this, _ => Task.CompletedTask, _ => Task.CompletedTask, confirmAsync: ConfirmRowAsync);
         filters = new GeneratedFilterState(Model, new GeneratedFilterServices(Dispatcher, ErrorPresenter, Localizer, Formatter, TimeZones));
+        filters.Seed(InitialFilters ?? []);
         titleField = GeneratedViewSupport.TitleFieldOf(Model.ListFields, Model.ListTitleField);
         columns = GeneratedViewSupport.ColumnsOf(Model.ListFields, Model.ListFieldSet, titleField);
 

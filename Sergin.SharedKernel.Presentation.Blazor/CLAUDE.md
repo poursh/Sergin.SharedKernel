@@ -133,6 +133,7 @@ Only what the types cannot imply:
 - **Deletes that ask for values** (constructor `(Id, values…)`): only on the detail bar, never on a row or in bulk.
 - **Children** are written at the root's version.
 - `AggregateViewContext.Generation` is bumped by Reload and by every successful write that keeps the view open.
+- **Initial filters**: `SerginGeneratedListView.InitialFilters` (`IReadOnlyList<InitialListFilter(FieldId, Value, Label)>`) opens a list already filtered, for a page that links to a filtered list. They are seeded once into `GeneratedFilterState` before the first load (`Seed`), and the list body turns on `ApplyFiltersAtStart` so the first load sends them. The chip shows `Label` until the field's value changes. An undeclared field, or an Identifier value that is not a Guid, is ignored. Without the parameter nothing changes.
 - **Customization rungs**: (1) configuration; (2) a component for a filter, slot or form field; (3) a hand-written page using the same parts.
 
 ### Guard
