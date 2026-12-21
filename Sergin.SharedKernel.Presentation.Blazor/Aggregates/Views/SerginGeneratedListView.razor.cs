@@ -59,6 +59,10 @@ public sealed partial class SerginGeneratedListView<TRoot> : IDisposable
     [Parameter]
     public Guid? ParentId { get; set; }
 
+    /// <summary>Filters the list opens with (a link to a filtered list), applied once before its first load.</summary>
+    [Parameter]
+    public IReadOnlyList<InitialListFilter>? InitialFilters { get; set; }
+
     [Inject]
     private AggregateViewRegistry Views { get; set; } = default!;
 
@@ -129,6 +133,7 @@ public sealed partial class SerginGeneratedListView<TRoot> : IDisposable
         builder.AddAttribute(1, nameof(GeneratedListBody<object>.Model), Model);
         builder.AddAttribute(2, nameof(GeneratedListBody<object>.ParentId), ListParentId);
         builder.AddAttribute(3, nameof(GeneratedListBody<object>.OnChanged), EventCallback.Factory.Create(this, RefreshSlotsAsync));
+        builder.AddAttribute(5, nameof(GeneratedListBody<object>.InitialFilters), InitialFilters);
         builder.AddComponentReferenceCapture(4, component => body = (IGeneratedListBody)component);
         builder.CloseComponent();
     });

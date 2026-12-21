@@ -1,5 +1,6 @@
 using System.Globalization;
 using MudBlazor;
+using Sergin.SharedKernel.Presentation.Blazor.Aggregates.Model;
 using Sergin.SharedKernel.Presentation.Blazor.Dispatching;
 using Sergin.SharedKernel.Presentation.Blazor.Errors;
 using Sergin.SharedKernel.Presentation.Localizations;
@@ -42,6 +43,7 @@ public sealed class GeneratedFilterState
     private readonly Dictionary<string, IReadOnlyList<PickerOption>> options = new(StringComparer.Ordinal);
     private readonly Dictionary<string, DateRange?> ranges = new(StringComparer.Ordinal);
     private readonly Dictionary<string, object> components = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, InitialListFilter> seeded = new(StringComparer.Ordinal);
     private TimeZoneInfo timeZone = TimeZoneInfo.Utc;
     private bool loaded;
 
@@ -58,12 +60,56 @@ public sealed class GeneratedFilterState
 
     public bool IsEmpty => Entries.Count == 0;
 
+    /// <summary>
+    /// Sets the filters a list opens with, before its first load. A field this panel does not offer, and an Identifier value
+    /// that is not a <see cref="Guid"/>, are ignored. Each chip shows the given label until its field's value changes.
+    /// </summary>
+    public void Seed(IReadOnlyList<InitialListFilter> initial)
+    {
+        ArgumentNullException.ThrowIfNull(initial);
+
+        foreach (InitialListFilter filter in initial)
+        {
+            GeneratedFilterEntry? entry = Entries.FirstOrDefault(candidate => candidate.Field.Id == filter.FieldId);
+
+            if (entry is null || entry.Identifier is null)
+            {
+                continue;
+            }
+
+            if (entry.Field.Kind == ListFieldKind.Text)
+            {
+                texts[filter.FieldId] = filter.Value;
+            }
+            else if (Guid.TryParse(filter.Value, out Guid value))
+            {
+                values[filter.FieldId] = value;
+                seeded[filter.FieldId] = filter with { Value = value.ToString() };
+                continue;
+            }
+            else
+            {
+                continue;
+            }
+
+            seeded[filter.FieldId] = filter;
+        }
+    }
+
     public Guid? ValueOf(string id) => values.GetValueOrDefault(id);
 
     public string? TextOf(string id) => texts.GetValueOrDefault(id);
 
     /// <summary>Sets a Text filter's value; an empty one clears it.</summary>
-    public void SetText(string id, string? value) => texts[id] = string.IsNullOrEmpty(value) ? null : value;
+    public void SetText(string id, string? value)
+    {
+        texts[id] = string.IsNullOrEmpty(value) ? null : value;
+
+        if (seeded.TryGetValue(id, out InitialListFilter? initial) && texts[id] != initial.Value)
+        {
+            seeded.Remove(id);
+        }
+    }
 
     public IReadOnlyList<PickerOption> OptionsOf(string id) => options.GetValueOrDefault(id) ?? [];
 
@@ -101,6 +147,11 @@ public sealed class GeneratedFilterState
     {
         values[id] = value;
 
+        if (seeded.TryGetValue(id, out InitialListFilter? initial) && value?.ToString() != initial.Value)
+        {
+            seeded.Remove(id);
+        }
+
         foreach (ListFilterView child in ChildrenOf(id))
         {
             Clear(child.Field.Id);
@@ -119,6 +170,7 @@ public sealed class GeneratedFilterState
         values.Remove(id);
         texts.Remove(id);
         ranges.Remove(id);
+        seeded.Remove(id);
 
         foreach (ListFilterView child in ChildrenOf(id))
         {
@@ -148,7 +200,7 @@ public sealed class GeneratedFilterState
             {
                 if (TextOf(id) is { } text)
                 {
-                    string label = (components.GetValueOrDefault(id) as IListTextFilterLabel)?.LabelOf(text) ?? text;
+                    string label = SeededLabel(id) ?? (components.GetValueOrDefault(id) as IListTextFilterLabel)?.LabelOf(text) ?? text;
                     filters.Add(new(id, FilteringType.equals, text, Chip(entry, label)));
                 }
             }
@@ -217,10 +269,20 @@ public sealed class GeneratedFilterState
         options[id] = result.Value;
     }
 
-    private string LabelOf(ListFilterView filter, Guid value) =>
-        filter.Component is not null
+    // The label a seeded filter came with, while its value is still the seeded one.
+    private string? SeededLabel(string id) => seeded.GetValueOrDefault(id)?.Label;
+
+    private string LabelOf(ListFilterView filter, Guid value)
+    {
+        if (SeededLabel(filter.Field.Id) is { } given)
+        {
+            return given;
+        }
+
+        return filter.Component is not null
             ? (components.GetValueOrDefault(filter.Field.Id) as IListFilterLabel)?.LabelOf(value) ?? value.ToString()
             : OptionsOf(filter.Field.Id).FirstOrDefault(option => option.Id == value)?.Label ?? "?";
+    }
 
     private string Chip(GeneratedFilterEntry entry, string value) =>
         services.Localizer.Text(ShellTexts.Lists.FilterChip, new { Field = services.Localizer.Text(entry.Label.Label), Value = value });
