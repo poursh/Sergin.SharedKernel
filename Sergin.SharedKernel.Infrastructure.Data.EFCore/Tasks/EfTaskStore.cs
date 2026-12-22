@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Sergin.SharedKernel.Application.Concurrency;
 using Sergin.SharedKernel.Application.Notifications;
 using Sergin.SharedKernel.Application.Tasks;
 using Sergin.SharedKernel.Domain.Notifications;
@@ -396,20 +397,17 @@ internal sealed class EfTaskStore<TContext>(TContext context, string schema, Tas
             await context.SaveChangesAsync(ct);
             return StartedRunSave.Saved;
         }
-        catch (DbUpdateException exception) when (
-            exception.InnerException is Npgsql.PostgresException { SqlState: "23505", ConstraintName: TasksModelBuilderExtensions.OneRunningIndexName })
+        catch (UniqueKeyConflictException exception) when (exception.ConstraintName == TasksModelBuilderExtensions.OneRunningIndexName)
         {
             context.ChangeTracker.Clear();
             return StartedRunSave.ScheduleRunning;
         }
-        catch (DbUpdateException exception) when (
-            exception.InnerException is Npgsql.PostgresException { SqlState: "23505", ConstraintName: TasksModelBuilderExtensions.CollectionRunningIndexName })
+        catch (UniqueKeyConflictException exception) when (exception.ConstraintName == TasksModelBuilderExtensions.CollectionRunningIndexName)
         {
             context.ChangeTracker.Clear();
             return StartedRunSave.CollectionRunning;
         }
-        catch (DbUpdateException exception) when (
-            exception.InnerException is Npgsql.PostgresException { SqlState: "23505", ConstraintName: TasksModelBuilderExtensions.ExclusiveItemIndexName })
+        catch (UniqueKeyConflictException exception) when (exception.ConstraintName == TasksModelBuilderExtensions.ExclusiveItemIndexName)
         {
             context.ChangeTracker.Clear();
             return StartedRunSave.RecordBusy;

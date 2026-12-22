@@ -17,7 +17,7 @@ namespace Sergin.SharedKernel.Infrastructure.Data.EFCore.Outbox;
 /// <see cref="InboxIntegrationEventHandler{TEvent, TUnitOfWork}"/> exists to absorb. A row whose delivery
 /// throws is stamped with the attempt and a backoff and skipped, and later rows of the same aggregate overtake
 /// it: there is no head-of-line blocking, so consumers must not assume in-order delivery. A
-/// <see cref="DbUpdateException"/> from a consumer whose inbox insert lost a race against another relay
+/// <see cref="Application.Concurrency.UniqueKeyConflictException"/> from a consumer whose inbox insert lost a race against another relay
 /// instance is just a failed attempt — the retry finds the inbox row and the handler skips.
 /// <para>
 /// Delivery is one call: the row becomes an <see cref="IntegrationEventEnvelope"/> and goes to whichever

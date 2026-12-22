@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using Sergin.SharedKernel.Application.Aggregates;
 using Sergin.SharedKernel.Application.Concurrency;
 using Sergin.SharedKernel.Application.Securities.Authorization;
@@ -59,7 +60,9 @@ public abstract class SerginDbContext(DbContextOptions options) : DbContext(opti
     /// <summary>
     /// A row_version mismatch surfaces as <see cref="ConcurrencyConflictException"/>, which the Application
     /// layer can catch without referencing EF; ExpectedVersionPipelineBehavior turns it into the stale-version
-    /// error. The save's transaction has rolled back by then.
+    /// error. A unique violation (23505) surfaces as <see cref="UniqueKeyConflictException"/> naming the index;
+    /// UniqueKeyConflictPipelineBehavior turns it into <see cref="UniqueKeyErrors.Taken"/>. The save's transaction
+    /// has rolled back by then.
     /// </summary>
     public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
@@ -70,6 +73,11 @@ public abstract class SerginDbContext(DbContextOptions options) : DbContext(opti
         catch (DbUpdateConcurrencyException exception)
         {
             throw new ConcurrencyConflictException("The row changed or was removed since it was read.", exception);
+        }
+        catch (DbUpdateException exception) when (
+            exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } unique)
+        {
+            throw new UniqueKeyConflictException(unique.ConstraintName, exception);
         }
     }
 
@@ -82,6 +90,11 @@ public abstract class SerginDbContext(DbContextOptions options) : DbContext(opti
         catch (DbUpdateConcurrencyException exception)
         {
             throw new ConcurrencyConflictException("The row changed or was removed since it was read.", exception);
+        }
+        catch (DbUpdateException exception) when (
+            exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } unique)
+        {
+            throw new UniqueKeyConflictException(unique.ConstraintName, exception);
         }
     }
 }

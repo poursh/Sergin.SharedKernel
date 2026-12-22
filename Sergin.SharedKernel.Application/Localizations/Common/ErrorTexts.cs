@@ -44,6 +44,9 @@ public static class ErrorTexts
     public static ErrorTextPair VersionNotPublished { get; } =
         Pair("VersionNotPublished", "Something went wrong", "The request succeeded but reported no record version.");
 
+    public static ErrorTextPair UniqueKeyTaken { get; } =
+        Pair("UniqueKeyTaken", "Saved meanwhile", "Someone saved the same value meanwhile. Reload and try again.");
+
     /// <summary>The pair declared for <paramref name="code"/>, or the one for <paramref name="type"/> when none is.</summary>
     public static ErrorTextPair For(string code, ErrorType type)
     {

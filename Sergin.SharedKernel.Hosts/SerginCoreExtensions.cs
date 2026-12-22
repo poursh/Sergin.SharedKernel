@@ -134,6 +134,7 @@ public static class SerginCoreExtensions
             options.AddOpenBehavior(typeof(TaskCommandGuardBehavior<,>));
             options.AddOpenBehavior(typeof(PermissionCheckPipelineBehavior<,>));
             options.AddOpenBehavior(typeof(ExpectedVersionPipelineBehavior<,>));
+            options.AddOpenBehavior(typeof(UniqueKeyConflictPipelineBehavior<,>));
             options.AddOpenBehavior(typeof(ValidationPipelineBehavior<,>));
         });
 
