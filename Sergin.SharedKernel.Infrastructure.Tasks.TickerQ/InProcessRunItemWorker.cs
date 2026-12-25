@@ -2,13 +2,15 @@ using System.Collections.Concurrent;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Sergin.SharedKernel.Application.Tasks;
 using Sergin.SharedKernel.Application.Times;
 
 namespace Sergin.SharedKernel.Infrastructure.Tasks.TickerQ;
 
 /// <summary>
 /// Executes the stand-in's run items: each in a fresh scope through <see cref="RunItemDelivery"/>, the delivery the TickerQ
-/// function makes, at most <see cref="Environment.ProcessorCount"/> at a time. A retry waits out its interval outside the
+/// function makes, at most <see cref="TaskOptions.MaxConcurrentItems"/> at a time. A retry waits out its interval outside the
 /// limit, then takes a slot. Every exception is logged and the loop goes on: the executor already records an attempt's
 /// failure on the item, and the recovery picks up whatever a failed delivery left unfinished.
 /// </summary>
@@ -16,9 +18,10 @@ internal sealed partial class InProcessRunItemWorker(
     InProcessTaskEngine engine,
     IServiceScopeFactory scopes,
     IDateTimeProvider clock,
+    IOptions<TaskOptions> options,
     ILogger<InProcessRunItemWorker> logger) : BackgroundService
 {
-    private readonly SemaphoreSlim slots = new(Environment.ProcessorCount);
+    private readonly SemaphoreSlim slots = new(options.Value.MaxConcurrentItems);
     private readonly ConcurrentDictionary<Task, byte> deliveries = new();
 
     public override Task StartAsync(CancellationToken cancellationToken)

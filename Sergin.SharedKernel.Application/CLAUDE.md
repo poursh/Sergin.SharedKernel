@@ -148,7 +148,7 @@ A task is a command that never runs inline. It starts, runs in the background as
 - **Outcome**: `RunOutcomes.Of` is the only place a run's status is derived (`Running`, `Succeeded`, `PartlyFailed`, `Failed`, `Cancelled`, `Skipped`). The SQL mirrors it in `TaskQueries.OutcomeSql`.
 - **Activity**: `GetMyActivityQuery(FinishedSinceUtc)` answers the caller's runs (not cron runs, not skipped). `IRunNotifier` (in process) tells subscribers; each handler runs in the subscriber's `ExecutionContext` (otherwise pages re-rendered in the default culture).
 - **Platform permission**: `TaskPermissions.Manage`, `permission.sys.tasks.manage`: the schedule UI and cancelling others' runs.
-- **Options** `Sergin:Tasks`: `MaxAttempts` 3, `RetryIntervalsSeconds` `[30, 120]` (a configured list replaces the default), `Retention` 30 d, `PurgeInterval` 1 h, `StaleAfter` 15 min, `RecoveryInterval` 1 min, `HeartbeatInterval` 1 s, `MaxTargets` 1000.
+- **Options** `Sergin:Tasks`: `MaxAttempts` 3, `RetryIntervalsSeconds` `[30, 120]` (a configured list replaces the default), `Retention` 30 d, `PurgeInterval` 1 h, `StaleAfter` 15 min, `RecoveryInterval` 1 min, `HeartbeatInterval` 1 s, `MaxTargets` 1000, `MaxConcurrentItems` 64 (run items one host executes at once, of every module together, in either engine; an item that waits keeps its place).
 - Storage, migrations and hosted services: `Sergin.SharedKernel.Infrastructure.Data.EFCore/CLAUDE.md`. Engine: the TickerQ project. UI: the Blazor project.
 
 ## Notifications (`Notifications/`)

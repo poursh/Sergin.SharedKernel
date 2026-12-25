@@ -4,6 +4,7 @@ The task engine. `ITaskEngine` (Application) names no engine type, and its paylo
 
 - TickerQ and TickerQ.EntityFrameworkCore **10.5.1**. No TickerQ type outside this project and the tests. `TickerQ.Dashboard` is never referenced.
 - `AddSerginTickerQ(serginSection, connectionString)` registers TickerQ (schema `tickerq`) and `TickerQTaskEngine`. A host activates it with `UseSerginTickerQ()`.
+- `AddSerginTickerQ` sets TickerQ's `MaxConcurrency` from `Sergin:Tasks:MaxConcurrentItems` (64). TickerQ's own default is the core count, and a job keeps its place while it waits. A cron firing takes a place too, while it creates its run.
 - NCrontab is used only here, for `NextOccurrences` (the UI's previews). Cron rules are `CronSchedule`, shared by both engines.
 
 ## Licence
@@ -18,7 +19,7 @@ TickerQ's Community licence is source-available. **A missing or invalid licence 
 
 A blank or absent `LicensePath` registers `InProcessTaskEngine` and `InProcessRunItemWorker` instead. No TickerQ service, no guard. (A non-blank path naming no file still refuses start.)
 
-- Run items go through an unbounded channel, each in a new scope, at most `Environment.ProcessorCount` at once, through the same `RunItemDelivery` TickerQ calls.
+- Run items go through an unbounded channel, each in a new scope, at most `Sergin:Tasks:MaxConcurrentItems` (64) at once, through the same `RunItemDelivery` TickerQ calls.
 - Triggers are never held. **Saved cron schedules never fire.** Start, Run now and Run once work.
 - `FiresTriggers` is false, so `TaskTriggerRebuildService` skips reconciliation and the UI shows "Scheduled runs are off…".
 
