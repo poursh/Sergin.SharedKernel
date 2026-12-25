@@ -47,10 +47,18 @@ public static class TickerQEngineExtensions
         options.ValidateOnStart();
         services.AddSingleton<IValidateOptions<TickerQTaskOptions>, TickerQLicenseGuard>();
 
+        // Read here, not from TaskOptions: TickerQ is configured before any option is bound. TickerQ throws its own error for
+        // a value below 1 at once, so such a value goes in as 1 and TaskOptions.Validate refuses start, naming the key.
+        int maxConcurrency = Math.Max(
+            1,
+            serginSection.GetSection(TaskOptions.SectionName)
+                .GetValue(nameof(TaskOptions.MaxConcurrentItems), TaskOptions.DefaultMaxConcurrentItems));
+
         services.AddTickerQ(tickerQ =>
         {
             tickerQ.UseLicense(licensePath);
             tickerQ.UseApplicationNamespace("sergin");
+            tickerQ.ConfigureScheduler(scheduler => scheduler.MaxConcurrency = maxConcurrency);
             tickerQ.AddOperationalStore(store => store.UseTickerQDbContext<TickerQDbContext>(
                 db => db.UseNpgsql(connectionString),
                 schema: Schema));
