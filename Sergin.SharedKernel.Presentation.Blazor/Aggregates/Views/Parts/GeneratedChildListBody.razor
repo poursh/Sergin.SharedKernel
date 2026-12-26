@@ -23,11 +23,11 @@
             <MudTd @key="column.Field.Name" DataLabel="@Localizer.Text(column.Field.Label)">
                 @if (column.Links && Child.Routes.Detail is { } detail)
                 {
-                    <SerginEntityLink Href="@detail(RootId, IdOf(context))">@TextOf(column, context)</SerginEntityLink>
+                    <SerginEntityLink Href="@detail(RootId, IdOf(context))">@CellOf(column, context)</SerginEntityLink>
                 }
                 else
                 {
-                    @TextOf(column, context)
+                    @CellOf(column, context)
                 }
             </MudTd>
         }

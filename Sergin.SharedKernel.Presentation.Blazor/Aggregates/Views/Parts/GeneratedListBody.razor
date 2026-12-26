@@ -24,11 +24,11 @@
             <MudTd @key="column.Field.Name" DataLabel="@Localizer.Text(column.Field.Label)">
                 @if (column.Links && Model.Routes.Detail is { } detail)
                 {
-                    <MudLink Href="@detail(IdOf(context))">@TextOf(column, context)</MudLink>
+                    <MudLink Href="@detail(IdOf(context))">@CellOf(column, context)</MudLink>
                 }
                 else
                 {
-                    @TextOf(column, context)
+                    @CellOf(column, context)
                 }
             </MudTd>
         }

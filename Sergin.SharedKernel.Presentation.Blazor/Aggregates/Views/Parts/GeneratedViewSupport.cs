@@ -1,4 +1,5 @@
 using System.Reflection;
+using Microsoft.AspNetCore.Components;
 using Sergin.SharedKernel.Application.Commands.Types;
 using Sergin.SharedKernel.Application.Concurrency;
 using Sergin.SharedKernel.Application.Tasks.Commands;
@@ -8,6 +9,7 @@ using Sergin.SharedKernel.Presentation.Blazor.Dispatching;
 using Sergin.SharedKernel.Presentation.Blazor.Errors;
 using Sergin.SharedKernel.Presentation.Blazor.Modules;
 using Sergin.SharedKernel.Presentation.Blazor.Navigation;
+using Sergin.SharedKernel.Presentation.Localizations;
 
 namespace Sergin.SharedKernel.Presentation.Blazor.Aggregates.Views.Parts;
 
@@ -91,6 +93,22 @@ internal static class GeneratedViewSupport
 
         return item.GetProperty("Id", BindingFlags.Public | BindingFlags.Instance) is { } id ? ValueObjects.UnwrappedGetter(id) : null;
     }
+
+    /// <summary>A list cell: the field's configured component (given <c>Context</c> and <c>Value</c>, as on a detail), else the value as text.</summary>
+    public static RenderFragment CellOf(
+        FieldView field, object? value, Func<AggregateViewContext> context, ICultureFormatter formatter, IStringLocalizer localizer) => builder =>
+    {
+        if (field.Component is null)
+        {
+            builder.AddContent(0, FieldValueText.Render(field, value, formatter, localizer));
+            return;
+        }
+
+        builder.OpenComponent(1, field.Component);
+        builder.AddComponentParameter(2, "Context", context());
+        builder.AddComponentParameter(3, "Value", value);
+        builder.CloseComponent();
+    };
 
     /// <summary>A list item's Guid id, read by <paramref name="reader"/> (from <see cref="IdReaderOf"/>); refuses an item with none.</summary>
     public static Guid IdOf(Func<object, object?>? reader, object item) =>

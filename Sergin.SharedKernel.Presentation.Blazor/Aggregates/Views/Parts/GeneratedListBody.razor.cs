@@ -197,7 +197,8 @@ public sealed partial class GeneratedListBody<TItem> : IGeneratedListBody
 
     private static Guid IdOf(TItem item) => GeneratedViewSupport.IdOf(idReader, item!);
 
-    private string? TextOf(ListColumn column, TItem item) => FieldValueText.Render(column.Field, column.Field.Get(item!), Formatter, Localizer);
+    private RenderFragment CellOf(ListColumn column, TItem item) =>
+        GeneratedViewSupport.CellOf(column.Field, column.Field.Get(item!), () => ContextOf([item]), Formatter, Localizer);
 
     private async Task<ErrorOr<ListQueryResponse<TItem>>> LoadAsync(SerginListRequest request, CancellationToken cancellationToken)
     {
