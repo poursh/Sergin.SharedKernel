@@ -136,7 +136,8 @@ public sealed partial class GeneratedChildListBody<TItem> : IGeneratedChildListB
 
     private static Guid IdOf(TItem item) => GeneratedViewSupport.IdOf(idReader, item!);
 
-    private string? TextOf(ListColumn column, TItem item) => FieldValueText.Render(column.Field, column.Field.Get(item!), Formatter, Localizer);
+    private RenderFragment CellOf(ListColumn column, TItem item) =>
+        GeneratedViewSupport.CellOf(column.Field, column.Field.Get(item!), () => new AggregateViewContext(item, Version, ChangedAsync, [IdOf(item)], ParentId: RootId), Formatter, Localizer);
 
     private Task OnTotalChanged(int count) => TotalChanged.InvokeAsync(count);
 
