@@ -17,7 +17,8 @@ public static class SerginBlazorKitExtensions
 {
     public static IServiceCollection AddSerginBlazorKit(this IServiceCollection services)
     {
-        services.AddMudServices(config => config.SnackbarConfiguration.PositionClass = Defaults.Classes.Position.BottomRight);
+        // Start, not left: the bottom left corner in a left-to-right language, the bottom right one in a right-to-left language.
+        services.AddMudServices(config => config.SnackbarConfiguration.PositionClass = Defaults.Classes.Position.BottomStart);
 
         // After AddMudServices so it replaces MudBlazor's own localizer: its texts come from the catalog.
         services.AddTransient<MudLocalizer, SerginMudLocalizer>();

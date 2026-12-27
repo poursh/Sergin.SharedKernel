@@ -1,0 +1,11 @@
+@* A button's content. While busy, a spinner lies centred over the content, which stays in the layout but is not seen: the
+   button keeps its size and its accessible name. The rules are in SerginMainLayout. *@
+@if (Busy)
+{
+    <span class="sergin-busy-content">@ChildContent</span>
+    <MudProgressCircular Indeterminate="true" Size="Size.Small" Color="Color.Inherit" Class="sergin-action-busy sergin-busy-spinner" />
+}
+else
+{
+    @ChildContent
+}
