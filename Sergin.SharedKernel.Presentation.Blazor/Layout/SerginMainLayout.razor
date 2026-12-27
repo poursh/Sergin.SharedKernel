@@ -19,6 +19,10 @@
     .mud-appbar .sergin-appbar-item .mud-icon-root { font-size: 1.25rem; }
     .sergin-search .mud-input-root-outlined.mud-input-root-margin-dense { padding: 4px 8px; font-size: .8125rem; }
     .sergin-search .mud-input-adornment .mud-icon-root { font-size: 1.125rem; }
+    /* A busy button (SerginBusyContent): the spinner is centred on the button and takes no room. Centred with margins, since
+       the spinner's animation owns its transform. Opacity rather than visibility, so the button keeps its accessible name. */
+    .sergin-busy-content, .mud-button-label:has(> .sergin-busy-spinner) > .mud-button-icon-start { opacity: 0; }
+    .mud-progress-circular.mud-progress-small.sergin-busy-spinner { position: absolute; inset: 0; margin: auto; width: 16px; height: 16px; }
 </style>
 
 @* The providers sit inside the direction provider: dialogs, snackbars and popovers (menus, select lists) render

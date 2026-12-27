@@ -150,6 +150,7 @@ Where generated views put a task:
 - **Collection task**: a split button in the list header, over the current scope.
 - For a `Manage` holder, the split button adds "Schedule…" (only if `Schedulable()`) and "View schedules ({Count})" or "Schedules". Offered on every task: a schedule saved before the task lost `Schedulable()` must stay pausable and deletable.
 - A spinner shows on the action while its run is going (`ActivityPanelState`). The action stays clickable.
+- The spinner never changes a button's size: it takes the icon's place, or covers the label when there is no icon. For any other button that can be busy, wrap its content in `SerginBusyContent`.
 - Success text: "Started. It keeps running in the background." with a Show action.
 
 **Argument forms** (`Command<T>().Edit(mode)`):
